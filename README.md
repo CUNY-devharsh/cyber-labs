@@ -6,7 +6,7 @@ Site: https://cuny-devharsh.github.io/cyber-labs/
 
 Students open the site, pick a machine, and press Launch. The machine starts in GitHub Codespaces and shows up in their browser. They need a free GitHub account and nothing else.
 
-Two machines are different. Kali in this tab and Kali in this tab, 64-bit run a real Linux kernel inside the student's own browser and need no account at all.
+Three machines are different. Kali in this tab, Kali in this tab, 64-bit and Parrot OS in this tab run a real Linux kernel inside the student's own browser and need no account at all.
 
 Student guide for the Kali machines: [START-HERE.md](START-HERE.md). The rest of this file is for the instructor.
 
@@ -18,6 +18,7 @@ Student guide for the Kali machines: [START-HERE.md](START-HERE.md). The rest of
 | Cloud machines | `.devcontainer/` run by GitHub Codespaces | Kali terminal, Kali desktop, Windows Server 2019, 2022, 2025 |
 | Kali in this tab | `docs/kali-browser/`, built by `browser-vm/` | A Linux kernel and the Kali tools on the v86 emulator, inside the browser |
 | Kali in this tab, 64-bit | `docs/kali-browser64/`, built by `browser-vm64/`, published by the repository `cyber-labs-kali64` | A 64-bit Linux kernel and the lab tools on QEMU compiled to WebAssembly, inside the browser |
+| Parrot OS in this tab | The repository `parrot-in-browser`, which holds the page and the build files and publishes its own site | Parrot OS 7, 64-bit, on the same QEMU build, inside the browser |
 
 GitHub Pages only serves files, so nothing runs on GitHub's side for a visitor. The site gets around that in two ways.
 
@@ -251,6 +252,19 @@ On November 27, 2026, in headless Chrome against a local copy of the site:
 | On the published site, Chrome 158 on a Mac | Passed. Running 16 seconds after the page opened. A command ran and printed the 64-bit kernel version |
 | On the published site in Edge, Firefox, Safari and on a Chromebook | Not tested |
 | The GitHub Actions workflow | Passed on the first run, in 13 minutes 5 seconds: 10 minutes 34 seconds to build QEMU and 1 minute 53 seconds to build the machine image |
+
+## Parrot OS in this tab
+
+Parrot OS 7 (echo), 64-bit, in a browser tab. It runs on the same QEMU build as Kali in this tab, 64-bit. It has its own repository and its own site, because one GitHub Pages site may hold 1 GB.
+
+- Repository: https://github.com/CUNY-devharsh/parrot-in-browser
+- Site: https://cuny-devharsh.github.io/parrot-in-browser/
+
+The page, the build files and the workflow all live in that repository. Its README says how the machine is built and how to rebuild it. The launcher lists the machine through the `parrot-browser64` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `parrot-browser64` to that course's `environments` list.
+
+The system starts from the official `parrotsec/core` image and installs every package from Parrot's own archive. User `user`, password `parrot`, sudo without a password. It has the same lab tools as the 64-bit Kali machine, the same small init in place of systemd, no desktop and no internet. There is no 32-bit Parrot machine, because Parrot publishes no 32-bit packages.
+
+Tested on December 4, 2026 on the published site in headless Chrome. The machine was running 11 to 14 seconds after the page opened. These worked: `lab-info`, `sudo`, Python with pandas and numpy, `gcc`, `javac` and `java` (117 seconds for both), `gdb` (48 seconds with the compile), the `hashcat` command, `systemctl start ssh`, `lab-targets` with `nmap`, and Save my files followed by a reload. The course labs were not run on it.
 
 ## Publish the site (one time)
 

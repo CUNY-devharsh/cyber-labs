@@ -69,6 +69,23 @@ window.LAB_CONFIG = {
       status: "beta"
     },
     {
+      /* Runs inside the browser on the same QEMU build as the 64-bit Kali
+         machine. The page and the build files live in their own repository,
+         CUNY-devharsh/parrot-in-browser, which publishes its own site. */
+      id: "parrot-browser64",
+      family: "parrot",
+      name: "Parrot OS in this tab",
+      summary: "Parrot OS 7 on a real 64-bit Linux kernel, running inside your browser, with the Parrot command line tools, Python, C, C++ and Java. No account, no time limit, nothing to install.",
+      page: "/parrot-in-browser/",
+      buttonText: "Open Parrot OS in this tab",
+      machineLabel: "Runs on your own computer, 64-bit",
+      firstStart: "Starts in about 15 seconds on a fast connection. It downloads about 82 MB first. It can stop responding during long, heavy work: press Save my files often.",
+      signIn: "User user, password parrot",
+      opens: "A Parrot terminal opens in the page.",
+      tip: "No internet and no desktop. It runs on the same emulator as the 64-bit Kali machine, so it is as slow.",
+      status: "beta"
+    },
+    {
       id: "kali-desktop",
       family: "kali",
       name: "Kali Linux desktop",

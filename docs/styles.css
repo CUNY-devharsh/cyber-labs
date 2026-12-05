@@ -10,6 +10,7 @@
   --action-dark: #10318f;
   --kali: #2f62e8;
   --windows: #0c7a70;
+  --parrot: #7b3fc4;
   --note-bg: #fff4d6;
   --note-ink: #6b4300;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -119,6 +120,7 @@ code {
 .family { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; font-weight: 600; color: var(--ink-soft); }
 .family::before { content: ""; width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--kali); }
 .family[data-family="windows"]::before { background: var(--windows); }
+.family[data-family="parrot"]::before { background: var(--parrot); }
 .tag { font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 4px; background: var(--note-bg); color: var(--note-ink); }
 .tag-course { background: var(--ink); color: #fff; }
 .machine-summary { margin: 0.5rem 0 0; color: var(--ink-soft); max-width: 32rem; }

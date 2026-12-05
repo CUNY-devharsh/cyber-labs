@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cyber Labs: Kali Linux and Windows Server in a browser tab</title>
-<meta name="description" content="Free lab machines for MAC courses at LaGuardia Community College. Start Kali Linux or Windows Server in a browser tab with a GitHub account.">
+<title>Cyber Labs: Kali Linux, Parrot OS and Windows Server in a browser tab</title>
+<meta name="description" content="Free lab machines for MAC courses at LaGuardia Community College. Start Kali Linux, Parrot OS or Windows Server in a browser tab.">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
@@ -29,8 +29,8 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-text">
-      <h1>Kali Linux and Windows Server, in a browser tab.</h1>
-      <p class="lede">Free lab machines for MAC courses at LaGuardia Community College. Kali in this tab needs only a web browser. The cloud machines also need a free GitHub account. Nothing to install.</p>
+      <h1>Kali Linux, Parrot OS and Windows Server, in a browser tab.</h1>
+      <p class="lede">Free lab machines for MAC courses at LaGuardia Community College. The machines named in this tab need only a web browser. The cloud machines also need a free GitHub account. Nothing to install.</p>
       <div class="course-picker">
         <p id="course-label">Pick your course to see the machines it uses.</p>
         <div class="chips" id="course-chips" role="group" aria-labelledby="course-label"></div>
@@ -51,7 +51,7 @@
 <section class="section" id="machines" aria-labelledby="machines-title">
   <div class="wrap">
     <h2 id="machines-title">Lab machines</h2>
-    <p class="section-intro">Kali in this tab runs inside your browser and needs no account. Every other button opens GitHub, where you press Create new codespace. If you already made that machine, GitHub offers to resume it.</p>
+    <p class="section-intro">The machines named in this tab run inside your browser and need no account. Every other button opens GitHub, where you press Create new codespace. If you already made that machine, GitHub offers to resume it.</p>
     <p class="notice" id="setup-notice" hidden></p>
     <noscript><p class="notice">This page needs JavaScript to build the launch buttons. You can also open the repository on GitHub and choose Code, then Codespaces.</p></noscript>
     <ul class="roster" id="roster"></ul>
@@ -139,6 +139,10 @@
       <details>
         <summary>When do I use the 64-bit Kali in this tab?</summary>
         <p>Both machines run and debug the 64-bit Linux programs of a reverse engineering lab. The 32-bit machine does it through a built-in runner and is the faster one for most work. Use the 64-bit machine when a lab needs a real 64-bit system. It is slower, and during long, heavy work it can stop responding. If that happens, press Start over. It keeps only the folder <code>~/labs</code>: press Save my files often.</p>
+      </details>
+      <details>
+        <summary>What is Parrot OS in this tab?</summary>
+        <p>It is Parrot OS 7 with its command line tools, running inside your browser on an emulated 64-bit PC. It needs no account and uses none of your GitHub hours. It has no internet and no desktop, and it is as slow as the 64-bit Kali in this tab. You are signed in as <code>user</code> and the password is <code>parrot</code>. It keeps only the folder <code>~/labs</code>: press Save my files often.</p>
       </details>
       <details>
         <summary>The page asks whether I trust the authors</summary>
