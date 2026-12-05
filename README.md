@@ -451,6 +451,9 @@ browser-vm64/                  Build files for the 64-bit machine, with the QEMU
 .github/workflows/kali-image.yml  Builds the Kali cloud image and runs lab steps in it on every change
 labs/                          Empty folder for student work inside a Kali machine
 START-HERE.md                  Student quick guide, opens inside Kali machines
+LICENSE                        GNU General Public License, version 2
+CITATION.cff                   How to cite this repository, and the work it builds on
+THIRD-PARTY-NOTICES.md         Software by other people in the machines and on the sites, with licenses
 ```
 
 ## Credits
@@ -461,8 +464,30 @@ START-HERE.md                  Student quick guide, opens inside Kali machines
 - systemctl in the Kali containers by docker-systemctl-replacement, Guido U. Draheim (EUPL license): https://github.com/gdraheim/docker-systemctl-replacement
 - Practice target: Metasploitable 2 by Rapid7, from the `tleemcjr/metasploitable2` image on Docker Hub. DVWA is the Damn Vulnerable Web Application project.
 - Kali in this tab runs on v86 by Fabian Hemmer and contributors (BSD 2-Clause license): https://github.com/copy/v86
-- Its BIOS files are SeaBIOS and the Bochs VGA BIOS (LGPL). Its terminal is xterm.js (MIT license). Its kernel is from Debian 12 (GPL version 2).
+- Its BIOS files are SeaBIOS and the VGA BIOS that SeaBIOS builds (LGPL version 3). Its terminal is xterm.js (MIT license). Its kernel is from Debian 12 (GPL version 2).
 - Kali in this tab, 64-bit runs on QEMU (GPL version 2), in the WebAssembly version by Kohei Tokunaga: https://github.com/ktock/qemu-wasm. The build script and our three patches are in `browser-vm64/qemu/`. The site serves the license and a note naming the source beside the program, in `kali-browser64/qemu/`.
 - Its terminal is xterm.js with xterm-pty, and fflate unpacks the disk pieces (all MIT license). Its kernel is the Kali kernel (GPL version 2).
 
+The full list, with the maker and the license of each piece, is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 Kali Linux is a trademark of OffSec. Windows Server is a trademark of Microsoft. GitHub and Codespaces are trademarks of GitHub. This project is a course resource. It is not an official website of LaGuardia Community College or CUNY, and it is not affiliated with or endorsed by OffSec, Microsoft or GitHub.
+
+## License
+
+Copyright (C) 2026 Devharsh Trivedi
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The full text is in [LICENSE](LICENSE). The short name of this license is `GPL-2.0-or-later`.
+
+This license covers the files written for this project. The machines and the published site also contain software by other people, under their own licenses. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists it.
+
+## How to cite
+
+Press Cite this repository on the GitHub page of this repository. GitHub builds the citation from [CITATION.cff](CITATION.cff). That file also lists the work this project builds on.
+
+In plain text:
+
+Devharsh Trivedi. Cyber Labs: Kali Linux, Parrot OS and Windows Server lab machines in a browser tab. 2026. https://github.com/CUNY-devharsh/cyber-labs
