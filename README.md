@@ -19,6 +19,7 @@ Student guide for the Kali machines: [START-HERE.md](START-HERE.md). The rest of
 | Kali in this tab | `docs/kali-browser/`, built by `browser-vm/` | A Linux kernel and the Kali tools on the v86 emulator, inside the browser |
 | Kali in this tab, 64-bit | `docs/kali-browser64/`, built by `browser-vm64/`, published by the repository `cyber-labs-kali64` | A 64-bit Linux kernel and the lab tools on QEMU compiled to WebAssembly, inside the browser |
 | Parrot OS in this tab | The repository `parrot-in-browser`, which holds the page and the build files and publishes its own site | Parrot OS 7, 64-bit, on the same QEMU build, inside the browser |
+| CTF Terminal | The repository `ctf-terminal`, which holds the page and its tests and publishes its own site | A terminal written for the browser, with the everyday Linux commands and every CyberChef operation as a command. Not a machine |
 
 GitHub Pages only serves files, so nothing runs on GitHub's side for a visitor. The site gets around that in two ways.
 
@@ -265,6 +266,15 @@ The page, the build files and the workflow all live in that repository. Its READ
 The system starts from the official `parrotsec/core` image and installs every package from Parrot's own archive. User `user`, password `parrot`, sudo without a password. It has the same lab tools as the 64-bit Kali machine, the same small init in place of systemd, no desktop and no internet. There is no 32-bit Parrot machine, because Parrot publishes no 32-bit packages.
 
 Tested on December 4, 2026 on the published site in headless Chrome. The machine was running 11 to 14 seconds after the page opened. These worked: `lab-info`, `sudo`, Python with pandas and numpy, `gcc`, `javac` and `java` (117 seconds for both), `gdb` (48 seconds with the compile), the `hashcat` command, `systemctl start ssh`, `lab-targets` with `nmap`, and Save my files followed by a reload. The course labs were not run on it.
+
+## CTF Terminal
+
+A terminal that runs in a browser tab, for capture the flag games and labs. It has a shell with the everyday Linux commands, and every operation of CyberChef 11.7.0 as a command: `from-base64`, `xor`, `magic` and 503 more, with pipes, options and help pages. It is not a machine. It is a program written for the browser, so it starts in about two seconds, and it cannot run Linux programs such as `nmap` or `gdb`.
+
+- Repository: https://github.com/CUNY-devharsh/ctf-terminal
+- Site: https://cuny-devharsh.github.io/ctf-terminal/
+
+The page, the build script, the tests and the workflow all live in that repository. Its README says how it is built and what was tested. The launcher lists it through the `ctf-terminal` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `ctf-terminal` to that course's `environments` list.
 
 ## Publish the site (one time)
 

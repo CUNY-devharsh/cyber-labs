@@ -86,6 +86,23 @@ window.LAB_CONFIG = {
       status: "beta"
     },
     {
+      /* Not a machine. A terminal written for the browser, with every
+         CyberChef operation as a command. The page and its tests live in
+         their own repository, CUNY-devharsh/ctf-terminal, which publishes its
+         own site. */
+      id: "ctf-terminal",
+      family: "tool",
+      name: "CTF Terminal",
+      summary: "A terminal with the everyday Linux commands and every CyberChef operation as a command, for encodings, ciphers, hashes, compression and file formats in capture the flag games and labs. No account, no time limit, nothing to install.",
+      page: "/ctf-terminal/",
+      buttonText: "Open the CTF Terminal",
+      machineLabel: "Runs on your own computer",
+      firstStart: "Starts in about two seconds.",
+      opens: "A terminal opens in the page. Type help.",
+      tip: "It is not a Linux machine, so it has no nmap, gdb or Python. Use a Kali machine for those.",
+      status: "beta"
+    },
+    {
       id: "kali-desktop",
       family: "kali",
       name: "Kali Linux desktop",

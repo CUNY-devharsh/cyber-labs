@@ -91,13 +91,13 @@
     var about = el("div", { "class": "machine-about" });
     var nameRow = el("div", { "class": "machine-name" });
     nameRow.appendChild(el("h3", null, env.name));
-    nameRow.appendChild(el("span", { "class": "family", "data-family": env.family }, { windows: "Windows", parrot: "Parrot OS" }[env.family] || "Kali Linux"));
+    nameRow.appendChild(el("span", { "class": "family", "data-family": env.family }, { windows: "Windows", parrot: "Parrot OS", tool: "Browser tool" }[env.family] || "Kali Linux"));
     if (course && inCourse) nameRow.appendChild(el("span", { "class": "tag tag-course" }, "Used in " + course.code));
     if (env.status === "beta") nameRow.appendChild(el("span", { "class": "tag" }, "Beta"));
     about.appendChild(nameRow);
     about.appendChild(el("p", { "class": "machine-summary" }, env.summary));
     if (env.status === "beta") {
-      about.appendChild(el("p", { "class": "beta-note" }, "Beta: this machine is new. Tell your instructor if it does not start."));
+      about.appendChild(el("p", { "class": "beta-note" }, env.family === "tool" ? "Beta: this tool is new. Tell your instructor if something does not work." : "Beta: this machine is new. Tell your instructor if it does not start."));
     }
     item.appendChild(about);
 

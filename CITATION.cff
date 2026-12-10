@@ -9,7 +9,9 @@ abstract: >-
   Codespaces. Two Kali Linux machines run inside the browser tab itself: a
   32-bit machine on the v86 emulator and a 64-bit machine on QEMU compiled to
   WebAssembly. The site also lists Parrot OS in a browser tab, which has its
-  own repository, CUNY-devharsh/parrot-in-browser.
+  own repository, CUNY-devharsh/parrot-in-browser, and the CTF Terminal, a
+  browser terminal with every CyberChef operation as a command, which has
+  the repository CUNY-devharsh/ctf-terminal.
 authors:
   - family-names: Trivedi
     given-names: Devharsh
