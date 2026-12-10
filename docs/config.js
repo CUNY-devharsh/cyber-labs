@@ -93,7 +93,7 @@ window.LAB_CONFIG = {
       id: "ctf-terminal",
       family: "tool",
       name: "CTF Terminal",
-      summary: "A terminal with the everyday Linux commands and every CyberChef operation as a command, for encodings, ciphers, hashes, compression and file formats in capture the flag games and labs. No account, no time limit, nothing to install.",
+      summary: "A terminal with 650 commands: every CyberChef operation, the everyday Linux commands, and tools for capture the flag work such as xortool and pngcheck. For encodings, ciphers, hashes, compression and file formats. No account, no time limit, nothing to install.",
       page: "/ctf-terminal/",
       buttonText: "Open the CTF Terminal",
       machineLabel: "Runs on your own computer",
