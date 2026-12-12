@@ -269,7 +269,7 @@ Tested on December 4, 2026 on the published site in headless Chrome. The machine
 
 ## CTF Terminal
 
-A terminal that runs in a browser tab, for capture the flag games and labs. It has a shell with the everyday Linux commands, and every operation of CyberChef 11.7.0 as a command: `from-base64`, `xor`, `magic` and 503 more, with pipes, options and help pages. With the everyday commands and its own tools for capture the flag work, such as `xortool` and `pngcheck`, it has 650 commands. It is not a machine. It is a program written for the browser, so it starts in about two seconds, and it cannot run Linux programs such as `nmap` or `gdb`.
+A terminal that runs in a browser tab, for capture the flag games and labs. It has a shell with the everyday Linux commands, and every operation of CyberChef 11.7.0 as a command: `from-base64`, `xor`, `magic` and 503 more, with pipes, options and help pages. With the everyday commands and its own tools for capture the flag work, such as `xortool` and `pngcheck`, it has 706 commands. It is not a machine. It is a program written for the browser, so it starts in about two seconds, and it cannot run Linux programs such as `nmap` or `gdb`.
 
 - Repository: https://github.com/CUNY-devharsh/ctf-terminal
 - Site: https://cuny-devharsh.github.io/ctf-terminal/
