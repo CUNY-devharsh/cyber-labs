@@ -5,10 +5,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var statusText = $("status-text"), statusDot = $("status-dot"), note = $("note");
   var progress = $("progress"), progressBar = $("progress-bar");
-  var buttons = ["btn-save", "btn-load", "btn-send", "btn-get", "btn-full", "btn-reset"].map($);
+  var buttons = ["btn-save", "btn-load", "btn-send", "btn-get", "btn-full", "btn-more", "btn-reset"].map($);
   var encoder = new TextEncoder();
   var emulator = null, info = null, term = null, fit = null;
-  var running = false, dirty = false;
+  var running = false, dirty = false, begun = false;
 
   function setStatus(kind, text) {
     statusDot.className = "vm-dot" + (kind ? " " + kind : "");
@@ -98,6 +98,288 @@
     });
   }
 
+  /* ---------- network between the lab machines in the tabs of this browser ---------- */
+  /* Every lab machine that runs in a tab (Kali 32-bit, Kali 64-bit, Parrot OS)
+     is one machine on a private network, 10.0.0.0/24. Their Ethernet frames
+     travel between the tabs on a BroadcastChannel. No packet leaves the
+     computer and no server is involved.
+     A tab holds a browser lock for its machine number while it is open and
+     takes the lowest free number, so the first machine is 10.0.0.1. A second
+     lock counts the open tabs of this kind of machine, because each of them
+     keeps its own save. */
+  var KIND = "Kali 32-bit", LOCK = "cyber-labs-machine-", COPY = "cyber-labs-kali32-copy-", MOST = 20;
+  var myNumber = 0, myCopy = 1, netState = "waiting", netTimer = 0, peers = null;
+  function address(n) { return "10.0.0." + n; }
+  function nameOf(n) { return n <= MOST ? " (machine" + n + ")" : ""; }
+  /* Takes the lowest free lock of a family and keeps it until the tab closes.
+     Gives 0 when the browser has no locks or every lock is taken. */
+  function claim(family) {
+    if (!navigator.locks || !navigator.locks.request) return Promise.resolve(0);
+    return new Promise(function (resolve) {
+      var attempt = function (n) {
+        if (n > MOST) { resolve(0); return; }
+        var held;
+        try {
+          held = navigator.locks.request(family + n, { ifAvailable: true }, function (lock) {
+            if (!lock) { attempt(n + 1); return undefined; }
+            resolve(n);
+            return new Promise(function () {});   /* kept until the tab closes */
+          });
+        } catch (e) { resolve(0); return; }
+        held.catch(function () { resolve(0); });
+      };
+      attempt(1);
+    });
+  }
+  function claimNumbers() {
+    if (myNumber) return Promise.resolve();
+    return claim(LOCK).then(function (n) {
+      /* Without a lock: a number another tab is unlikely to hold. */
+      myNumber = n || MOST + 1 + Math.floor(Math.random() * (254 - MOST));
+      /* A second lock tells the other tabs what kind of machine has this number. */
+      if (n) {
+        try { navigator.locks.request(LOCK + n + " " + KIND, { mode: "shared" }, function () { return new Promise(function () {}); }).catch(function () {}); }
+        catch (e) { /* the other tabs then list the number without its kind */ }
+      }
+      return claim(COPY);
+    }).then(function (k) { myCopy = k || 1; });
+  }
+  /* The save belongs to the tab of this kind of machine: the first open tab
+     uses the save that existed before there was a network, the second tab has
+     its own, and so on. */
+  function slot(name) { return myCopy > 1 ? name + "-" + myCopy : name; }
+  /* The other lab machines that are open in this browser, as { n, kind }. */
+  function otherMachines() {
+    if (!navigator.locks || !navigator.locks.query) return Promise.resolve(null);
+    return navigator.locks.query().then(function (state) {
+      var kinds = {}, found = [];
+      (state.held || []).forEach(function (lock) {
+        if (lock.name.indexOf(LOCK) !== 0) return;
+        var rest = lock.name.slice(LOCK.length), n = parseInt(rest, 10), at = rest.indexOf(" ");
+        if (!n || n === myNumber) return;
+        if (at === -1) { if (found.indexOf(n) === -1) found.push(n); } else kinds[n] = rest.slice(at + 1);
+      });
+      return found.sort(function (a, b) { return a - b; }).map(function (n) { return { n: n, kind: kinds[n] || "" }; });
+    }).catch(function () { return null; });
+  }
+  function showNetwork() {
+    var line = $("net");
+    if (!line || !myNumber) return Promise.resolve();
+    return otherMachines().then(function (others) {
+      var me = address(myNumber) + nameOf(myNumber), text = "Network: this is machine " + myNumber + ". ";
+      if (netState === "none") text += "It has no network here.";
+      else if (netState === "failed") text += "It could not join the other lab machines. Press Start over to try again.";
+      else if (netState === "waiting") text += "It joins a private network as " + me + " when a second lab machine is open in this browser. Press Open another machine to try it.";
+      else if (netState === "starting") text += "It is joining the network of the lab machines in this browser as " + address(myNumber) + ".";
+      else {
+        text += "Its address is " + me + ". ";
+        if (!others) text += "Lab machines in other tabs of this browser are on the same network.";
+        else if (!others.length) text += "No other lab machine is open in this browser now. Press Open another machine to add one.";
+        else text += "Also open in this browser: " + others.map(function (o) { return "machine " + o.n + (o.kind ? " (" + o.kind + ")" : "") + " at " + address(o.n); }).join(", ") + ". Try: ping " + address(others[0].n);
+      }
+      line.textContent = text;
+      line.className = "vm-net" + (netState === "failed" ? " bad" : "");
+    });
+  }
+  /* The tabs tell each other that they are there: a new machine says hello and
+     the open ones answer. */
+  try {
+    if (window.BroadcastChannel) {
+      peers = new BroadcastChannel("cyber-labs-machines");
+      peers.onmessage = function (event) {
+        var said = event.data || {};
+        if (!said.machine || said.machine === myNumber) return;
+        if (said.hello && running) { try { peers.postMessage({ here: true, machine: myNumber }); } catch (e) { /* the channel is closed */ } }
+        peerSeen();
+      };
+    }
+  } catch (e) { peers = null; }
+  function sayHello() { if (peers) { try { peers.postMessage({ hello: true, machine: myNumber }); } catch (e) { /* the channel is closed */ } } }
+  function watchNetwork() {
+    if (netTimer) return;
+    netTimer = setInterval(showNetwork, 5000);
+    document.addEventListener("visibilitychange", showNetwork);
+    window.addEventListener("focus", showNetwork);
+  }
+
+  /* A machine of this kind switches its network card on only when a second lab
+     machine is open. With one tab the card stays off and the emulator is left
+     alone. */
+  var netWanted = false, heldBack = 0, mended = 0;
+
+  /* Two faults of v86 0.5 stop a machine once its network card is in use.
+     Both are worked around here, from outside the emulator.
+
+     1. The card shares an interrupt line of the emulated PC with the
+        machine's file system. On real hardware a shared line stays active
+        until every device on it has been served. v86 lets one device switch
+        the line off while the other still waits. That one is then never
+        served, and the file system stops. So a device may switch its line
+        off only when no other device on the line waits.
+
+     2. The PC has two interrupt chips, and the second reports through line 2
+        of the first. When a device asks for service and takes the request
+        back before the processor answers (the card's driver does this when
+        it sends), the first chip still remembers the request. The processor
+        then answers a request that is gone, and the first chip waits for an
+        end that never comes: nothing reaches the machine from the second
+        chip any more, the card and the file system included. So the stale
+        request is dropped, and a chip that waits for nothing is released.
+
+     Returns false when the emulator has changed too much to do this; the
+     machine then stays off the network. */
+  function steadyInterrupts() {
+    var cpu = emulator && emulator.v86 && emulator.v86.cpu, pci = cpu && cpu.devices && cpu.devices.pci;
+    if (!pci) return false;
+    if (pci.labSteady) return true;
+    if (typeof pci.lower_irq !== "function" || typeof pci.raise_irq !== "function" || !pci.devices || !pci.device_spaces || !pci.isa_bridge_space8 ||
+        typeof cpu.device_lower_irq !== "function" || typeof cpu.device_raise_irq !== "function" ||
+        typeof cpu.get_pic_addr_master !== "function" || typeof cpu.get_pic_addr_slave !== "function" || !cpu.wasm_memory) return false;
+    var lineOf = function (id) {
+      var space = pci.device_spaces[id];
+      return space ? pci.isa_bridge_space8[96 + ((space[15] >> 8 & 255) + (id >> 3 & 255) - 2 & 3)] : -1;
+    };
+    var waits = function (device) {
+      if (typeof device.isr_status === "number") return device.isr_status !== 0;   /* a virtio device */
+      if (typeof device.imr === "number" && typeof device.isr === "number") return (device.imr & device.isr) !== 0;   /* the network card */
+      return false;
+    };
+    var ids = [];
+    for (var i = 0; i < pci.devices.length; i++) if (pci.devices[i]) ids.push(i);
+
+    /* 1. A shared line stays on while another device on it waits. */
+    var lower = pci.lower_irq;
+    pci.lower_irq = function (id) {
+      var line = lineOf(id);
+      for (var k = 0; k < ids.length; k++) {
+        if (ids[k] !== id && lineOf(ids[k]) === line && waits(pci.devices[ids[k]])) { heldBack++; return; }
+      }
+      lower.call(pci, id);
+    };
+
+    /* 2. The state of a chip is 13 bytes in the emulator's memory:
+          byte 0 lines switched on, 2 in service, 3 requested, 11 level of the lines. */
+    var chip = function (place) { return new Uint8Array(cpu.wasm_memory.buffer, place, 13); };
+    var mend = function () {
+      var first = chip(cpu.get_pic_addr_master()), second = chip(cpu.get_pic_addr_slave());
+      if ((first[2] & 4) && second[2] === 0) { first[2] &= ~4; mended++; }                              /* waits for an end that never comes */
+      if ((first[3] & 4) && !(first[11] & 4) && (second[3] & second[0]) === 0) first[3] &= ~4;     /* remembers a request that is gone */
+    };
+    var lowerLine = cpu.device_lower_irq, raiseLine = cpu.device_raise_irq;
+    cpu.device_lower_irq = function (irq) { lowerLine.call(cpu, irq); if (irq >= 8) mend(); };
+    cpu.device_raise_irq = function (irq) { if (irq >= 8) mend(); raiseLine.call(cpu, irq); };
+    /* A last net for the same state reached on a path that does not pass here:
+       release the chip, then let the waiting devices ask again. */
+    setInterval(function () {
+      if (!running) return;
+      var before = mended;
+      mend();
+      if (mended !== before) for (var k = 0; k < ids.length; k++) if (waits(pci.devices[ids[k]])) pci.raise_irq(ids[k]);
+    }, 250);
+    pci.labSteady = true;
+    return true;
+  }
+
+  /* The saved state holds a network card whose address differs from the one
+     the emulator gives this tab, so the driver is loaded again. Then the
+     machine takes its address and learns the names machine1, machine2 and so on. */
+  function joinNetwork() {
+    if (!window.BroadcastChannel) { netState = "none"; return showNetwork(); }
+    if (!steadyInterrupts()) { netState = "failed"; return showNetwork(); }
+    netState = "starting";
+    showNetwork();
+    /* arp_notify makes the machine announce its card when the card comes up. A tab that takes
+       over a number has another card address than the tab that had the number before. */
+    return control(
+      "sysctl -q -w net.ipv4.conf.all.arp_notify=1; " +
+      "modprobe -r ne2k_pci 2>/dev/null; modprobe ne2k_pci && sleep 1 && " +
+      "I=$(ls /sys/class/net | grep -v '^lo$' | head -n 1) && test -n \"$I\" && " +
+      "ip addr flush dev \"$I\" && ip addr add " + address(myNumber) + "/24 dev \"$I\" && ip link set \"$I\" up && " +
+      "{ grep -q '^# Lab machines' /etc/hosts || { echo '# Lab machines in the tabs of this browser'; for i in $(seq 1 " + MOST + "); do echo \"10.0.0.$i machine$i\"; done; } >> /etc/hosts; }", 60)
+      .then(function (r) { netState = r.code === 0 ? "ready" : "failed"; })
+      .catch(function () { netState = "failed"; })
+      .then(showNetwork);
+  }
+  /* Called when another lab machine shows up. From then on this machine joins after every start. */
+  function peerSeen() {
+    if (netWanted) return;
+    netWanted = true;
+    if (running) joinNetwork();
+  }
+  /* Runs after every start of the machine, fresh or loaded. */
+  function meetNetwork() {
+    watchNetwork();
+    if (!window.BroadcastChannel) netState = "none";
+    else if (netWanted) joinNetwork();
+    else netState = "waiting";
+    showNetwork();
+    sayHello();
+    otherMachines().then(function (others) { if (others && others.length) peerSeen(); });
+  }
+
+  /* ---------- file reads that wait for their answer ---------- */
+  /* The machine gets its files from the web site, each one when it is first
+     read. The emulator answers such a read later, when the file has arrived.
+     v86 0.5 writes a late answer into the machine that runs at that moment.
+     After Load saved machine that is another machine: it gets an answer to a
+     question it never asked, and its file system stops for good. And a
+     machine that is saved while a read waits never gets that answer after it
+     is loaded, so the program that asked hangs.
+     So the page counts the reads that wait. It saves and loads at a moment
+     when none waits, and it drops an answer that still arrives for the
+     machine from before a load. */
+  var fileEra = 0, filesAsked = 0, filesAnswered = 0, filesDropped = 0, quietCalls = [];
+  function watchFiles() {
+    var cpu = emulator && emulator.v86 && emulator.v86.cpu, device = cpu && cpu.devices && cpu.devices.virtio_9p;
+    var queue = device && device.virtio && device.virtio.queues && device.virtio.queues[0];
+    if (!queue || device.labWatched || typeof queue.pop_request !== "function" || typeof device.SendReply !== "function") return;
+    var pop = queue.pop_request, send = device.SendReply;
+    queue.pop_request = function () {
+      var chain = pop.call(this);
+      if (chain) { chain.labEra = fileEra; filesAsked++; }
+      return chain;
+    };
+    device.SendReply = function (chain) {
+      if (!chain || chain.labEra === undefined) return send.call(this, chain);
+      if (chain.labEra !== fileEra) { filesDropped++; return; }   /* for the machine from before a load */
+      filesAnswered++;
+      send.call(this, chain);
+      if (filesAnswered >= filesAsked && quietCalls.length) {
+        var calls = quietCalls;
+        quietCalls = [];
+        calls.forEach(function (call) { call(); });
+      }
+    };
+    device.labWatched = true;
+  }
+  /* Runs the call at a moment when no read waits for its answer, at the latest after the given seconds. */
+  function whenFilesQuiet(seconds, call) {
+    if (filesAnswered >= filesAsked) { call(); return; }
+    var done = false;
+    var once = function () { if (done) return; done = true; clearTimeout(timer); call(); };
+    var timer = setTimeout(once, seconds * 1000);
+    quietCalls.push(once);
+  }
+
+  /* ---------- the processor's counter when a saved machine is loaded ---------- */
+  /* The emulated processor counts time in its time stamp counter, and a saved
+     machine holds the value its counter had. v86 0.5 puts that value back
+     wrong when a second machine state is loaded into the same emulator: the
+     counter lands too low by the value that the machine on the web site had
+     in its counter, about 99 seconds. Linux then sees its counter jump back.
+     Its scheduler waits until the counter has caught up, and a machine that
+     was saved while a program kept the processor busy starts nothing new for
+     that long.
+     The error is the correction that the emulator holds from the earlier
+     load. Setting the counter to the value it has makes that correction zero,
+     and the load that follows sets the counter right. */
+  function steadyCounter() {
+    var cpu = emulator && emulator.v86 && emulator.v86.cpu;
+    if (!cpu || typeof cpu.store_current_tsc !== "function" || typeof cpu.set_tsc !== "function" || !cpu.current_tsc) return;
+    cpu.store_current_tsc();
+    cpu.set_tsc(cpu.current_tsc[0], cpu.current_tsc[1]);
+  }
+
   /* ---------- start ---------- */
   function start() {
     emulator = new V86({
@@ -112,6 +394,8 @@
       virtio_console: true,
       screen_dummy: true,
       disable_speaker: true,
+      /* One network for the lab machines in the tabs of this browser: see the network part above. */
+      net_device: window.BroadcastChannel ? { relay_url: "inbrowser" } : undefined,
       autostart: true
     });
     emulator.add_listener("download-progress", function (e) {
@@ -125,12 +409,16 @@
       fail("A file failed to download. Check your connection and reload the page.");
     });
     emulator.add_listener("emulator-loaded", function () {
+      watchFiles();
       progressBar.style.width = "100%";
       if (!running) setStatus("", "Starting the machine.");
     });
     emulator.add_listener("serial0-output-byte", onControlByte);
     emulator.add_listener("virtio-console0-output-bytes", function (bytes) { term.write(bytes); });
-    emulator.add_listener("emulator-started", function () { if (!running) afterStart(true); });
+    emulator.add_listener("emulator-started", function () {
+      watchFiles();
+      if (!begun) { begun = true; afterStart(true); }
+    });
   }
 
   /* Runs after a fresh start and after a saved machine is loaded. */
@@ -144,13 +432,17 @@
       term.writeln("\x1b[1mKali tools on a real Linux kernel, running inside this browser tab\x1b[0m");
       term.writeln("  lab-info      show what this machine is and what is installed");
       term.writeln("  lab-targets   start practice targets on this machine (web and SSH)");
-      term.writeln("  This machine has no internet. Press Save machine before you close the tab.");
+      term.writeln("  This is machine " + myNumber + ". Open a second lab machine in another tab and the two reach each other: this one is " + address(myNumber) + ".");
+      term.writeln("  There is no internet. Press Save machine before you close the tab.");
       term.writeln("");
     }
     fit.fit();
     sendSize();
-    /* A restored machine still has the clock of the moment it was saved. */
-    control("date -s @" + Math.floor(Date.now() / 1000) + " >/dev/null").catch(function () {});
+    /* A restored machine still has the clock of the moment it was saved. The second
+       setting lets ping work without sudo: the image cannot give the ping program
+       the privilege it normally has. */
+    control("date -s @" + Math.floor(Date.now() / 1000) + " >/dev/null; sysctl -q -w net.ipv4.ping_group_range='0 2147483647'").catch(function () {});
+    meetNetwork();
     /* The new size makes the shell draw its prompt. If the size happened to be
        the same as before, nothing is drawn, so press Enter for the student. */
     setTimeout(function () {
@@ -184,10 +476,10 @@
     return new Response(new Blob([buffer]).stream().pipeThrough(new window[Stream]("gzip"))).blob();
   }
   function refreshSaved() {
-    return dbDo("readonly", function (s) { return s.get("meta"); }).then(function (meta) {
+    return dbDo("readonly", function (s) { return s.get(slot("meta")); }).then(function (meta) {
       var usable = meta && meta.image === info.id;
       $("btn-load").disabled = !(usable && running);
-      if (usable && !note.textContent) say("You have a saved machine from " + new Date(meta.saved).toLocaleString() + ".");
+      if (usable && !note.textContent) say("You have a saved machine" + (myCopy > 1 ? " for tab " + myCopy + " of this machine" : "") + " from " + new Date(meta.saved).toLocaleString() + ".");
       if (meta && !usable) say("Your saved machine was made with an older version of this page and cannot be loaded.");
       return meta;
     }).catch(function () {});
@@ -195,16 +487,20 @@
   function saveMachine() {
     var before = statusText.textContent;
     setStatus("", "Saving the machine.");
-    return control("sync").catch(function () {}).then(function () { return emulator.save_state(); })
+    return control("sync").catch(function () {})
+      .then(function () {
+        /* The snapshot is taken at a moment when no file read waits for its answer. */
+        return new Promise(function (resolve, reject) { whenFilesQuiet(10, function () { emulator.save_state().then(resolve, reject); }); });
+      })
       .then(function (state) { return squeeze(state, "CompressionStream"); })
       .then(function (blob) {
         var meta = { image: info.id, saved: Date.now(), bytes: blob.size, packed: !!window.CompressionStream };
-        return dbDo("readwrite", function (s) { s.put(blob, "state"); return s.put(meta, "meta"); }).then(function () { return meta; });
+        return dbDo("readwrite", function (s) { s.put(blob, slot("state")); return s.put(meta, slot("meta")); }).then(function () { return meta; });
       })
       .then(function (meta) {
         dirty = false;
         setStatus("running", before);
-        say("Saved at " + new Date(meta.saved).toLocaleTimeString() + " (" + megabytes(meta.bytes) + " in this browser).");
+        say("Saved at " + new Date(meta.saved).toLocaleTimeString() + " (" + megabytes(meta.bytes) + " in this browser)." + (myCopy > 1 ? " This save belongs to tab " + myCopy + " of this machine." : ""));
         $("btn-load").disabled = false;
       })
       .catch(function (e) { setStatus("running", before); say("The save failed: " + (e && e.message ? e.message : "not enough browser storage") + ".", true); });
@@ -212,13 +508,20 @@
   function loadMachine() {
     setStatus("", "Loading your saved machine.");
     var meta;
-    return dbDo("readonly", function (s) { return s.get("meta"); })
-      .then(function (m) { meta = m; return dbDo("readonly", function (s) { return s.get("state"); }); })
+    return dbDo("readonly", function (s) { return s.get(slot("meta")); })
+      .then(function (m) { meta = m; return dbDo("readonly", function (s) { return s.get(slot("state")); }); })
       .then(function (blob) {
         if (!blob || !meta || meta.image !== info.id) throw new Error("there is no saved machine for this version");
         return meta.packed ? new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : blob.arrayBuffer();
       })
-      .then(function (buffer) { running = false; return emulator.stop().then(function () { return emulator.restore_state(buffer); }); })
+      .then(function (buffer) {
+        /* The machine stops, so no new file read starts. The reads on their way get their answers,
+           and only then the saved machine takes the place of this one. */
+        running = false;
+        return emulator.stop()
+          .then(function () { return new Promise(function (resolve) { whenFilesQuiet(20, resolve); }); })
+          .then(function () { fileEra++; filesAsked = 0; filesAnswered = 0; steadyCounter(); return emulator.restore_state(buffer); });
+      })
       .then(function () { return emulator.run(); })
       .then(function () { dirty = false; afterStart(false); say("Loaded the machine you saved on " + new Date(meta.saved).toLocaleString() + "."); })
       .catch(function (e) { setStatus(running ? "running" : "failed", running ? "Running." : "The saved machine could not be loaded. Reload the page."); say("Loading failed: " + e.message + ".", true); });
@@ -283,6 +586,7 @@
     if (document.fullscreenElement) document.exitFullscreen(); else if (screen.requestFullscreen) screen.requestFullscreen();
     term.focus();
   });
+  $("btn-more").addEventListener("click", function () { window.open(location.pathname, "_blank", "noopener"); });
   window.addEventListener("beforeunload", function (e) { if (running && dirty) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ---------- go ---------- */
@@ -294,9 +598,9 @@
       info = data;
       $("fact-system").textContent = info.system + ", on Linux " + info.kernel + " (the 32-bit long-term kernel from Debian).";
       $("fact-built").textContent = "Built on " + info.built + ".";
-      start();
+      return claimNumbers().then(function () { showNetwork(); start(); });
     })
     .catch(function () { fail("The machine image is not on this site yet."); });
 
-  window.labMachine = { control: control, type: typeToMachine, terminal: function () { return term; }, isRunning: function () { return running; }, emulator: function () { return emulator; } };
+  window.labMachine = { control: control, type: typeToMachine, terminal: function () { return term; }, isRunning: function () { return running; }, emulator: function () { return emulator; }, network: function () { return { machine: myNumber, copy: myCopy, address: address(myNumber), state: netState, held: heldBack, mended: mended }; }, files: function () { return { era: fileEra, asked: filesAsked, answered: filesAnswered, dropped: filesDropped }; } };
 })();

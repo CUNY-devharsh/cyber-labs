@@ -60,11 +60,64 @@ Every machine starts on 2 cores, the smallest size. GitHub ignores a machine siz
 | Tools | nmap, hydra, john, sqlmap, nikto, gobuster, ffuf, tshark, tcpdump, smbclient, aircrack-ng, gdb, strace, ltrace, radare2, upx, yara, readpe, gcc, g++, Java (see the Java kit below), python3 with pandas, numpy, matplotlib and flask, FreeRADIUS, Snort and google-authenticator, plus OpenSSH server and Apache as practice targets. `hashcat` is a front end that runs the attack with John the Ripper (see The hashcat command in the tab machines). No VPN clients, no Metasploit, no desktop |
 | Console | The student's terminal is a virtio console (`hvc0`) shown with xterm.js. A hidden root shell on `ttyS0` lets the page set the clock |
 | Download | 20 MB at start. After that each file is fetched the first time the machine reads it. The whole file store is about 680 MB in about 45,400 files |
-| Network | None. `lab-targets` starts SSH and a web server inside the machine to attack |
+| Network | Between lab machines in tabs only: the machines that are open in one browser form the private network 10.0.0.0/24 (see Network between tabs). No internet. `lab-targets` starts SSH and a web server to attack, from the same machine or from another one |
 | x86-64 programs | The kernel is 32-bit, so a lab runner starts them, and `gdb`, `strace` and `ltrace` work on them (see x86-64 programs in the 32-bit tab machine) |
-| Student work | Kept in the tab's memory. Save machine stores a snapshot in the browser (IndexedDB). Send a file and Get a file move files in and out of `~/labs` |
+| Student work | Kept in the tab's memory. Save machine stores a snapshot in the browser (IndexedDB), one for each open tab of this machine. Send a file and Get a file move files in and out of `~/labs` |
 
 It is labeled Beta on the site. Treat it as an unofficial build: Kali tools on a kernel that Kali does not ship.
+
+### Network between tabs
+
+The lab machines that run in a tab share one private network: Kali in this tab, Kali in this tab, 64-bit and Parrot OS in this tab. Two or more of them, of one kind or mixed, that are open in the same browser can ping, scan and sign in to each other. Their three sites have the same origin, `cuny-devharsh.github.io`, and that is what lets the tabs talk. Nothing leaves the computer, and there is no route to the internet.
+
+- The wire is a BroadcastChannel named `v86-inbrowser-0`. Every Ethernet frame of every machine is one message on it.
+- The 32-bit machine reaches it through v86: the page starts the emulator with `net_device: { relay_url: "inbrowser" }`, and the emulated NE2000 card sends and receives on that channel.
+- The 64-bit machines reach it through QEMU: the machine has a virtio network card whose other end is a socket (`-netdev socket,connect=127.0.0.1:7777`). Emscripten turns that socket into a WebSocket on the page, and the page puts its own object, `TabLink` in `vm64.js`, in the place of that WebSocket. `TabLink` moves the frames between QEMU and the channel. QEMU itself is unchanged.
+- A tab takes the lowest free machine number by holding a browser lock (Web Locks, `cyber-labs-machine-N`) while it is open. Machine N is 10.0.0.N, and every machine knows the names `machine1` to `machine20` from `/etc/hosts`.
+- A 64-bit machine sets its card up when the tab opens. The page sends the machine number in the line that also carries the terminal size, and `lab-start` gives the card its hardware address and its IP address.
+- The 32-bit machine switches its card on only when a second lab machine is open. The tabs find each other through a second BroadcastChannel and through the list of held locks. To join, the page reloads the `ne2k_pci` driver through the root shell on `ttyS0`, because v86 gives a restored machine a new card address, and then sets the IP address. With one tab the card stays off and the workaround below is not installed.
+- Save machine, and Save my files on the 64-bit machines, keep one save for each open tab of the same kind of machine. The first tab uses the save that existed before.
+- `ping` works without `sudo`. The machines set `net.ipv4.ping_group_range`, because their root file systems cannot carry the file capability that ping normally has. `nmap` still needs `sudo`.
+
+v86 0.5.476 has two faults that stop a 32-bit machine for good once the card carries traffic. The page works around both in `steadyInterrupts()` in `docs/kali-browser/vm.js`. Check them again when the emulator version changes.
+
+1. The card and the 9p file system share interrupt line 10. `lower_irq` of one device switches the line off while the other still waits, and with the event index feature the 9p queue then never raises an interrupt again. The page keeps a shared line on while another device on it waits.
+2. A request on the second interrupt chip that is taken back before the processor answers leaves line 2 of the first chip latched. `pic_acknowledge_irq` then marks line 2 as in service, finds nothing on the second chip and returns nothing. Line 2 stays in service, and no interrupt from lines 8 to 15 arrives any more. The page drops the stale request and releases the first chip.
+
+The network was tested on December 16, 2026 in Chrome 153 on Linux, against a local copy of the three sites served from one origin. The 64-bit machines came from a local run of the last two build steps (disk image and saved state), not from the workflows.
+
+| Item | Result |
+| --- | --- |
+| Two 32-bit Kali tabs, then a third | Passed, 36 of 36 checks. One tab alone leaves the emulator as it was. With two tabs: ping by address and by name as user `kali`, `sudo nmap` and `curl` against `lab-targets` on the other machine, a tab that closes, its number taken by a new tab, one save for each tab, Load saved machine |
+| One tab of each kind on one network | Passed, 24 of 24 checks. Ping by name in all six directions, `sudo nmap`, `curl` and the SSH banner between the two emulators, a machine that leaves, its number taken over by a machine of another kind, saves |
+| Two Parrot tabs. Two 64-bit Kali tabs | Passed, 17 of 17 checks each |
+| SSH with a key made in the test, and `scp` | Passed, 13 of 13 checks. Kali 32-bit to Parrot: sign-in 19 seconds, then 16, and a 300 KB file in 19 seconds with the same checksum. Kali 64-bit to Kali 32-bit: sign-in 24 seconds |
+| Load on two 32-bit machines | Passed. For 2 minutes one machine answered about 110 pings a second while it read 362 files it had never read. Both machines were alive at the end. Without the workaround a machine stopped within 15 seconds |
+| Load between the kinds | Passed. 2,000 pings at 50 a second from Kali 64-bit to Parrot and from Kali 32-bit to each 64-bit machine, none lost, 8 to 13 ms on average. A 2 MB download from Parrot ran at about 330 KB/s to Kali 64-bit and 380 KB/s to Kali 32-bit |
+| A machine in a hidden tab (Chrome with a real window, the tab behind another tab for 6 to 7 minutes, pinged every 20 seconds) | Passed. A hidden Parrot answered 21 of 21 rounds from a 32-bit Kali. A hidden 32-bit Kali joined the network 29 seconds after the second tab opened and answered 19 of 19 rounds from Parrot |
+| A browser that still holds the old page of a 64-bit machine, with the new machine files | Passed for both 64-bit machines. The machine starts and says that it has no network |
+| On the published site | Not tested yet |
+| Edge, Firefox, Safari, a Chromebook | Not tested |
+| The two workflows that build the 64-bit machines with the network card | Not run yet |
+
+### Save machine and Load saved machine
+
+Three faults of v86 0.5.476 could make a saved machine useless. They have nothing to do with the network and were there before it. The page works around all three in `docs/kali-browser/vm.js`. Check them again when the emulator version changes.
+
+1. A file read is answered late. The emulator fetches a file from the site the first time the machine reads it, and gives the machine its answer when the file has arrived. When a saved machine is loaded in between, v86 writes the late answer into the loaded machine. That machine never asked. Its file system queue breaks, and it stops for good. The page now stops the machine, waits until the reads on their way have their answers, and only then loads. An answer that comes even later is dropped (`watchFiles`, `whenFilesQuiet`).
+2. A machine that is saved while a read waits never gets that answer after it is loaded, and the program that asked hangs. The page now takes the snapshot at a moment when no read waits.
+3. `set_tsc` works out its correction from a counter reading that already holds the correction of the load before, so the older correction stays in the result. On the second `restore_state` in one emulator, which is every Load saved machine, the time stamp counter lands too low by the counter value of the machine on the site, about 99 seconds. The Linux scheduler waits until the counter has caught up, so a machine that was saved while a program kept the processor busy started nothing new for 99 seconds. The page now sets the counter to the value it has right before the load. That makes the older correction zero (`steadyCounter`).
+
+The page also ran its start steps twice after a load, because the emulator reports a start then too. It runs them once now.
+
+Tested on December 16, 2026 in headless Chrome 153, with the changed page and the machine files of the published site. Before means the page without these changes.
+
+| Item | Before | After |
+| --- | --- | --- |
+| Load while one program reads new files and another keeps the processor busy, every file 250 ms late | 17 loads. In 3 a read was on its way, and those 3 machines did not answer any more | 29 loads, all answered. In 4 of them the page waited for reads |
+| Save under the same load, then load | None of 5 loaded machines answered within 50 seconds | 4 of 4 went on reading at once |
+| A machine saved while a program is busy, then loaded | Answered again 101 seconds after the load. Counter 108.5 at the save, 9.6 after the load | Answered at once. Counter 108.4 at the save, 108.5 after the load |
+| A save made with the page from before this change, loaded in the changed page while a second machine is on the network | | Passed, 14 of 14 checks |
 
 ### How it is built
 
@@ -161,8 +214,8 @@ This machine has the 64-bit kernel that Kali ships, so an x86-64 program runs on
 | Tools | The reverse engineering set (gdb, strace, ltrace, objdump, readelf, radare2, upx, yara, readpe, patchelf, hexedit), gcc, g++, Java, python3 with pandas, numpy, matplotlib and flask, and the system and network set: OpenSSH, Apache, nftables, iptables, nmap, tshark, tcpdump, john, hydra, aircrack-ng, sqlmap, nikto, gnupg, git, FreeRADIUS, Snort, google-authenticator. `lab-targets` starts SSH and a web server to practice on. No hashcat, no Metasploit, no desktop |
 | Console | The serial port `ttyS0`, shown with xterm.js through xterm-pty |
 | Download | About 85 MB at start: the saved state (80 MB, with Python and its data libraries already loaded) and QEMU (3.4 MB, without its debug data). The disk is 1.8 GB, cut into 1,756 pieces that total 691 MB compressed. A piece is fetched the first time the machine reads it |
-| Network | None |
-| Student work | The folder `~/labs` is shared with the page. Send a file and Get a file use it. Save my files stores the folder in the browser (IndexedDB), up to 256 MB, and the page puts it back at the next start. Everything else starts fresh each time |
+| Network | Between lab machines in tabs only (see Network between tabs). The machine has a virtio network card, and the page links it to the other machines. No internet |
+| Student work | The folder `~/labs` is shared with the page. Send a file and Get a file use it. Save my files stores the folder in the browser (IndexedDB), up to 256 MB, one copy for each open tab of this machine, and the page puts it back at the next start. Everything else starts fresh each time |
 | Browser | QEMU's threads share memory, which browsers allow only on a cross-origin isolated page. GitHub Pages cannot send the two headers for that, so the service worker `sw.js` adds them and the page reloads once on the first visit. A private window that blocks service workers cannot run the machine |
 
 It is labeled Beta on the site. It is an unofficial build.

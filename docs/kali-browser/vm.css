@@ -38,6 +38,8 @@
 .vm-controls #btn-reset { margin-left: auto; }
 .vm-note { min-height: 1.6rem; margin: 0.6rem 0 0; color: var(--ink-soft); }
 .vm-note.bad { color: #8c1d18; font-weight: 600; }
+.vm-net { margin: 0.7rem 0 0; }
+.vm-net.bad { color: #8c1d18; font-weight: 600; }
 
 .vm-about { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 1.8rem; }
 .vm-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.1rem 2.2rem; margin: 1.1rem 0 1.4rem; }

@@ -13,6 +13,8 @@ case "${1:-start}" in
     echo "  sudo nmap -sS -sV -p 22,80 127.0.0.1"
     echo "  hydra -l kali -P /usr/share/wordlists/nmap.lst ssh://127.0.0.1 -t 4"
     echo "This machine is slow. A scan of two ports takes a few minutes."
+    mine=$(ip -4 -o addr show dev eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1)
+    [ -n "$mine" ] && echo "From another lab machine in this browser, use $mine in place of 127.0.0.1."
     echo
     ;;
   stop)   sudo systemctl stop ssh apache2; echo "Practice targets stopped." ;;

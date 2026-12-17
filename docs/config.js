@@ -47,7 +47,7 @@ window.LAB_CONFIG = {
       firstStart: "Starts in a few seconds after a 20 MB download.",
       signIn: "User kali, password kali",
       opens: "A Kali terminal opens in the page.",
-      tip: "No internet and no desktop. Slower than a cloud machine.",
+      tip: "No internet and no desktop. Lab machines open in tabs of the same browser reach each other over a private network. Slower than a cloud machine.",
       status: "beta"
     },
     {
@@ -65,7 +65,7 @@ window.LAB_CONFIG = {
       firstStart: "Starts in about 20 seconds on a fast connection. It downloads about 85 MB first. It can stop responding during long, heavy work: press Save my files often, and use the 32-bit machine unless a lab needs this one.",
       signIn: "User kali, password kali",
       opens: "A Kali terminal opens in the page.",
-      tip: "No internet and no desktop. About ten times slower than the 32-bit machine, so use it when a lab needs 64-bit programs.",
+      tip: "No internet and no desktop. Lab machines open in tabs of the same browser reach each other over a private network. About ten times slower than the 32-bit machine, so use it when a lab needs 64-bit programs.",
       status: "beta"
     },
     {
@@ -82,7 +82,7 @@ window.LAB_CONFIG = {
       firstStart: "Starts in about 15 seconds on a fast connection. It downloads about 82 MB first. It can stop responding during long, heavy work: press Save my files often.",
       signIn: "User user, password parrot",
       opens: "A Parrot terminal opens in the page.",
-      tip: "No internet and no desktop. It runs on the same emulator as the 64-bit Kali machine, so it is as slow.",
+      tip: "No internet and no desktop. Lab machines open in tabs of the same browser reach each other over a private network. It runs on the same emulator as the 64-bit Kali machine, so it is as slow.",
       status: "beta"
     },
     {

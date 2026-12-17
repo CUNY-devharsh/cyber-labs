@@ -42,9 +42,11 @@
     <button type="button" id="btn-send" disabled>Send a file</button>
     <button type="button" id="btn-get" disabled>Get a file</button>
     <button type="button" id="btn-full" disabled>Full screen</button>
+    <button type="button" id="btn-more" disabled>Open another machine</button>
     <button type="button" id="btn-reset" class="quiet" disabled>Start over</button>
     <input type="file" id="file-input" hidden>
   </div>
+  <p class="vm-net" id="net" aria-live="polite"></p>
   <p class="vm-note" id="note" aria-live="polite"></p>
 
   <section class="vm-about" id="about">
@@ -53,8 +55,8 @@
       <div><dt>What runs</dt><dd>A real Linux kernel on an emulated 32-bit PC. The emulator is <a href="https://github.com/copy/v86" target="_blank" rel="noopener">v86</a>, written in JavaScript and WebAssembly.</dd></div>
       <div><dt>System</dt><dd id="fact-system">Kali rolling packages, 32-bit, on the Linux 6.1 long-term kernel from Debian.</dd></div>
       <div><dt>Sign in</dt><dd>You are signed in as <code>kali</code>. The password is <code>kali</code> and <code>sudo</code> does not ask for it.</dd></div>
-      <div><dt>Network</dt><dd>None. The machine cannot reach the internet or your network. Run <code>lab-targets</code> for practice targets inside the machine.</dd></div>
-      <div><dt>Your work</dt><dd>It lives in this tab's memory. Press Save machine before you close the tab. The save stays in this browser on this computer.</dd></div>
+      <div><dt>Network</dt><dd>Between lab machines in tabs only. Open a second lab machine in this browser, this one again, the <a href="/cyber-labs-kali64/">64-bit Kali</a> or <a href="/parrot-in-browser/">Parrot OS</a>, and they join the private network <code>10.0.0.0/24</code>. The first machine is <code>10.0.0.1</code> (<code>machine1</code>), the second is <code>10.0.0.2</code> (<code>machine2</code>). They can ping, scan and sign in to each other. Run <code>lab-targets</code> on one machine and attack it from another. No packet leaves your computer, and there is no internet. Each open machine uses 400 MB of memory or more.</dd></div>
+      <div><dt>Your work</dt><dd>It lives in this tab's memory. Press Save machine before you close the tab. The save stays in this browser on this computer. If you open this machine in two tabs, each tab has its own save.</dd></div>
       <div><dt>Speed</dt><dd>Slower than a real computer, because every instruction is emulated. Use a <a href="../#machines">cloud machine</a> for heavy tools, the Kali desktop, or Windows Server.</dd></div>
       <div><dt>Copy and paste</dt><dd>Select text and press Ctrl+C to copy it. Press Ctrl+V to paste. On a Mac, use Cmd.</dd></div>
     </dl>

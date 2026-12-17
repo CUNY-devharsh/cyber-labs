@@ -16,10 +16,18 @@ READY = "Kali tools on a real 64-bit Linux kernel"   # the first line lab-start 
 PROMPT = "\u2514\u2500$"                              # the end of Kali's shell prompt
 share = tempfile.mkdtemp(prefix="lab64-share-")
 
-def machine(pack, shared):
+# The network card. Its other end differs: in the build it leads nowhere, and in
+# the browser it is a socket that the page links to the other lab machines. The
+# card itself must be the same in both, or the saved state does not load. It has
+# no boot ROM (the file is not among the BIOS files) and every tab gives it its
+# own hardware address later.
+CARD = "virtio-net-pci,netdev=lan,mac=52:54:00:4c:41:00,romfile="
+NET_BUILD, NET_TAB = "hubport,id=lan,hubid=0", "socket,id=lan,connect=127.0.0.1:7777"
+
+def machine(pack, shared, net):
     """The machine, the same in the build and in the browser. The saved state
     only loads into a QEMU that was started with these exact devices."""
-    return ["-nographic", "-m", MEM + "M", "-accel", "tcg,tb-size=500", "-L", pack + "/", "-nic", "none",
+    return ["-nographic", "-m", MEM + "M", "-accel", "tcg,tb-size=500", "-L", pack + "/", "-netdev", net, "-device", CARD,
             "-drive", f"if=virtio,format=raw,file={pack}/disk.img,readonly=on",
             "-virtfs", f"local,path={shared},mount_tag=labs,security_model=none,id=labs",
             "-kernel", f"{pack}/vmlinuz", "-initrd", f"{pack}/initrd",
@@ -27,7 +35,7 @@ def machine(pack, shared):
 
 # The state is saved from a stopped machine (see below). Leave the "stopped"
 # out of the file, so the machine starts to run by itself when a tab loads it.
-args = [qemu, "-global", "migration.store-global-state=off"] + machine(pack_dir, share)
+args = [qemu, "-global", "migration.store-global-state=off"] + machine(pack_dir, share, NET_BUILD)
 print("QEMU arguments after the program name:\n  " + " ".join(args[1:]))
 p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 os.set_blocking(p.stdout.fileno(), False)
@@ -55,12 +63,15 @@ def run(cmd, timeout=300):
 if not pump(r"└─\$ ?$", 300): raise SystemExit("no prompt:\n" + clean(buf)[-1200:])
 print(f"prompt after {time.time() - t0:.0f} s")
 time.sleep(3)
-facts = {"memory_mb": int(MEM), "qemu_args": machine("/pack", "/share")}
+facts = {"memory_mb": int(MEM), "qemu_args": machine("/pack", "/share", NET_TAB), "network": True}
 facts["kernel"] = run("uname -r").strip()
 facts["system"] = run(". /etc/os-release; echo $PRETTY_NAME").strip()
 facts["qemu_version"] = subprocess.run([qemu, "--version"], capture_output=True, text=True).stdout.split("\n")[0].replace("QEMU emulator version ", "").strip()
 print("kernel:  " + run("uname -srm"))
 print("user:    " + run("id -un"))
+card = run("ip -br link show eth0 2>&1 | tr -s ' '").strip()
+print("card:    " + card)
+if not card.startswith("eth0"): raise SystemExit("the machine has no network card")
 print("root:    " + run("grep ' / ' /proc/mounts | cut -d' ' -f1-3"))
 checks = {"gdb": "gdb --version | head -1", "strace": "strace -V | head -1", "ltrace": "ltrace -V 2>&1 | head -1",
           "objdump": "objdump --version | head -1", "upx": "upx --version | head -1", "r2": "r2 -v 2>&1 | head -1",
@@ -107,7 +118,7 @@ if not status or status.group(1) != "completed": raise SystemExit(1)
 
 # Check the state the way the page uses it: load it into a fresh QEMU, send
 # the line the page sends, and wait for the welcome text and a prompt.
-p = subprocess.Popen([qemu, "-incoming", "file:" + state_path] + machine(pack_dir, share),
+p = subprocess.Popen([qemu, "-incoming", "file:" + state_path] + machine(pack_dir, share, NET_BUILD),
                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 os.set_blocking(p.stdout.fileno(), False)
 buf = b""; t0 = time.time(); sent = 0; ok = False
@@ -120,9 +131,11 @@ while time.time() - t0 < 120:
     if READY in text:
         if PROMPT in text.split(READY)[-1]: ok = True; break
     elif time.time() - sent > 2:
-        sent = time.time(); send("30 100\r")
+        sent = time.time(); send("30 100 7 ok\r")
     if "Kernel panic" in text or p.poll() is not None: break
 p.kill()
+if ok and "This is machine 7 at 10.0.0.7." not in clean(buf):
+    raise SystemExit("the saved machine did not set up its network card:\n" + clean(buf)[-1200:])
 print(f"load test: {'passed' if ok else 'FAILED'} after {time.time() - t0:.0f} s")
 if not ok: raise SystemExit("the saved state does not start:\n" + clean(buf)[-1500:])
 facts["state_raw_bytes"] = size

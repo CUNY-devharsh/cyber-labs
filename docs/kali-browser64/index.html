@@ -45,9 +45,11 @@
     <button type="button" id="btn-send" disabled>Send a file</button>
     <button type="button" id="btn-get" disabled>Get a file</button>
     <button type="button" id="btn-full" disabled>Full screen</button>
+    <button type="button" id="btn-more" disabled>Open another machine</button>
     <button type="button" id="btn-reset" class="quiet" disabled>Start over</button>
     <input type="file" id="file-input" multiple hidden>
   </div>
+  <p class="vm-net" id="net" aria-live="polite"></p>
   <p class="vm-note" id="note" aria-live="polite"></p>
 
   <section class="vm-about" id="about">
@@ -56,8 +58,8 @@
       <div><dt>What runs</dt><dd>A real Linux kernel on an emulated 64-bit PC. The emulator is <a href="https://www.qemu.org/" target="_blank" rel="noopener">QEMU</a>, compiled to WebAssembly with <a href="https://github.com/ktock/qemu-wasm" target="_blank" rel="noopener">qemu-wasm</a>.</dd></div>
       <div><dt>System</dt><dd id="fact-system">Kali rolling packages, 64-bit, on the Kali kernel.</dd></div>
       <div><dt>Sign in</dt><dd>You are signed in as <code>kali</code>. The password is <code>kali</code> and <code>sudo</code> does not ask for it.</dd></div>
-      <div><dt>Network</dt><dd>None. The machine cannot reach the internet or your network.</dd></div>
-      <div><dt>Your files</dt><dd>Keep your work in <code>~/labs</code>. Send a file puts a file there and Get a file downloads one from there. Press Save my files before you close the tab. The page puts the saved files back the next time you open it in this browser.</dd></div>
+      <div><dt>Network</dt><dd>Between lab machines in tabs only. Open a second lab machine in this browser, this one again, the <a href="/cyber-labs/kali-browser/">32-bit Kali</a> or <a href="/parrot-in-browser/">Parrot OS</a>, and they share the private network <code>10.0.0.0/24</code>. The first machine is <code>10.0.0.1</code> (<code>machine1</code>), the second is <code>10.0.0.2</code> (<code>machine2</code>). They can ping, scan and sign in to each other. Run <code>lab-targets</code> on one machine and attack it from another. No packet leaves your computer, and there is no internet. Each open machine of this kind uses about 1 GB of memory.</dd></div>
+      <div><dt>Your files</dt><dd>Keep your work in <code>~/labs</code>. Send a file puts a file there and Get a file downloads one from there. Press Save my files before you close the tab. The page puts the saved files back the next time you open it in this browser. If you open this machine in two tabs, each tab has its own saved files.</dd></div>
       <div><dt>Everything else</dt><dd>The rest of the machine starts fresh every time. Programs you install and files outside <code>~/labs</code> are gone when the tab closes.</dd></div>
       <div><dt>Speed</dt><dd>Much slower than a real computer, and slower than the 32-bit machine. A debugger takes about half a minute to start, and so does the Java compiler. Use a <a href="/cyber-labs/#machines">cloud machine</a> for heavy tools, the Kali desktop, or Windows Server.</dd></div>
       <div><dt>Copy and paste</dt><dd>Select text and press Ctrl+C to copy it. Press Ctrl+V to paste. On a Mac, use Cmd.</dd></div>
