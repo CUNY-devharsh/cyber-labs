@@ -96,9 +96,9 @@ The network was tested on December 16, 2026 in Chrome 153 on Linux, against a lo
 | Load between the kinds | Passed. 2,000 pings at 50 a second from Kali 64-bit to Parrot and from Kali 32-bit to each 64-bit machine, none lost, 8 to 13 ms on average. A 2 MB download from Parrot ran at about 330 KB/s to Kali 64-bit and 380 KB/s to Kali 32-bit |
 | A machine in a hidden tab (Chrome with a real window, the tab behind another tab for 6 to 7 minutes, pinged every 20 seconds) | Passed. A hidden Parrot answered 21 of 21 rounds from a 32-bit Kali. A hidden 32-bit Kali joined the network 29 seconds after the second tab opened and answered 19 of 19 rounds from Parrot |
 | A browser that still holds the old page of a 64-bit machine, with the new machine files | Passed for both 64-bit machines. The machine starts and says that it has no network |
-| On the published site | Not tested yet |
+| On the published sites, on December 17, 2026 (UTC) in Chrome 153 | Passed. Two 32-bit Kali tabs, then a third: 36 of 36 checks. One tab of each kind: 24 of 24. Two Parrot tabs, and two 64-bit Kali tabs: 17 of 17 each. SSH with a key and `scp` between the kinds: 13 of 13, sign-in 13 to 20 seconds. 2,000 pings at 50 a second in three directions: none lost. A 2 MB download from Parrot: about 770 KB/s to Kali 64-bit and 590 KB/s to Kali 32-bit. A hidden 32-bit Kali tab joined 31 seconds after the second tab opened and answered 20 of 20 rounds from Parrot |
+| The two workflows that build the 64-bit machines with the network card | Passed. Both built and published their machine on December 17, 2026 (UTC) |
 | Edge, Firefox, Safari, a Chromebook | Not tested |
-| The two workflows that build the 64-bit machines with the network card | Not run yet |
 
 ### Save machine and Load saved machine
 
@@ -118,6 +118,7 @@ Tested on December 16, 2026 in headless Chrome 153, with the changed page and th
 | Save under the same load, then load | None of 5 loaded machines answered within 50 seconds | 4 of 4 went on reading at once |
 | A machine saved while a program is busy, then loaded | Answered again 101 seconds after the load. Counter 108.5 at the save, 9.6 after the load | Answered at once. Counter 108.4 at the save, 108.5 after the load |
 | A save made with the page from before this change, loaded in the changed page while a second machine is on the network | | Passed, 14 of 14 checks |
+| On the published site, on December 17, 2026 (UTC) | | 20 loads under the same load, all answered. 3 of 3 machines saved under load went on reading. A machine saved while busy answered at once after the load |
 
 ### How it is built
 
