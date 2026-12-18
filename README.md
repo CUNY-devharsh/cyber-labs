@@ -238,7 +238,17 @@ Tested on December 17, 2026 in Chrome 153 on Linux, against a local copy of the 
 | The network between the three kinds of machine, with the new script on every page | 24 of 24 |
 | The CTF Terminal on the network with Kali 32-bit and Kali 64-bit: ping in both directions, a refused connection, a port scan, the pages naming it | 15 of 15 |
 
-Not tested: the published sites (the results above are from before the release), Firefox, Safari and Edge.
+Tested again on December 18, 2026, after the release, on the published sites in Chrome 153 on Linux:
+
+| Test | Result |
+| --- | --- |
+| The command in each published machine, the same 21 checks as in the first row above | 21 of 21 on Kali 32-bit, on Kali 64-bit and on Parrot OS |
+| Time of one call | 0.4 to 0.7 seconds on Kali 32-bit, 1.7 to 2.0 seconds on Kali 64-bit, 2.0 to 2.2 seconds on Parrot OS |
+| Time from opening the page until the command answers, on a test computer in a data center | 17 seconds on Kali 32-bit, 26 seconds on Kali 64-bit, 24 seconds on Parrot OS |
+| The CTF Terminal on the network with Kali 32-bit and Kali 64-bit: ping in both directions, a refused connection, a port scan, the pages naming it | 15 of 15 |
+| The CTF Terminal alone: `ifconfig`, `ip addr`, `ip route`, `ping`, the count of 709 commands | 12 of 12 |
+
+Not tested on the published sites: Load saved machine with an older save, a hidden tab, the page isolating itself as a test of its own, and Parrot OS on the network together with the other machines. They passed before the release, as the first table says. Not tested at all: Firefox, Safari and Edge.
 
 ## Kali in this tab, 64-bit
 
