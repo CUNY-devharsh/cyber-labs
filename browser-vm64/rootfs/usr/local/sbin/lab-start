@@ -25,6 +25,8 @@ if [[ $rows =~ ^[0-9]+$ && $cols =~ ^[0-9]+$ ]]; then size="rows $rows cols $col
 stty -F "$tty" -echo $size 2>/dev/null
 hwclock -s 2>/dev/null
 mount -t 9p -o trans=virtio,version=9p2000.L,msize=65536 labs /home/kali/labs 2>/dev/null
+# The cyberchef command leaves its calls for the page in a folder of ~/labs.
+/usr/local/bin/cyberchef --setup /home/kali/labs image > /dev/null 2>&1
 # The network between the lab machines in the tabs of this browser: machine
 # NUMBER is 10.0.0.NUMBER. Every tab loads the same saved machine, so the card
 # gets its own hardware address here too.

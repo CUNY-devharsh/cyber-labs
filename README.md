@@ -201,6 +201,45 @@ hashcat needs a graphics card, or a fast processor with an OpenCL runtime. A bro
 
 The first line of its output says that John the Ripper runs the attack. The lab task is about graphics card speed, so the full mask attack and the Wi-Fi attack with the rockyou list belong on a computer with a graphics card.
 
+## The cyberchef command in the tab machines
+
+The three tab machines have a `cyberchef` command: the 506 operations of CyberChef 11.7.0 in the terminal of the machine, next to the Linux tools.
+
+```
+echo hello | cyberchef to-base64
+to-base64 -s hello                      every operation is also a command of its own
+cat secret.hex | from-hex | xor --key 2a | strings
+cyberchef ops aes decrypt               find an operation
+cyberchef unzip -i a.zip -x folder      files of the machine go in and out
+cyberchef                               how it works
+```
+
+A tab machine cannot run CyberChef itself. The command hands each call to the page that holds the machine, and the page runs it with the code and the CyberChef of the [CTF Terminal](https://github.com/CUNY-devharsh/ctf-terminal). So a command gives the same answer in a machine and in the CTF Terminal. Nothing leaves the browser.
+
+How it is put together:
+
+- The page of each machine loads one script from the CTF Terminal site, `ctf-terminal/lab/lab-machine.js`. It is the last script tag of `docs/kali-browser/index.html` and `docs/kali-browser64/index.html`. The sites have one web address, so a page may load it. CyberChef itself loads with the first call. The CTF Terminal site must be published under the same account. Without it the command says, after 20 seconds, that the page did not answer.
+- The command is a Perl script, `/usr/local/bin/cyberchef`. The 64-bit machine has it in its image: `browser-vm64/rootfs/usr/local/bin/cyberchef` is a copy of `docs/lab/cyberchef` of the CTF Terminal, and the two must stay the same. The 32-bit machine was built before the command existed, so its page puts the command in a few seconds after the start, and again after Load saved machine. `browser-vm/` did not change.
+- Every operation has a link in `/usr/local/games`, the last folder of the search path. So a Linux program of the same name runs first: `gzip` is Linux, and `cyberchef gzip` is the operation. The names come from `/usr/local/share/cyberchef/names`. `cyberchef --names` prints the list of the CTF Terminal that is published now.
+- The calls travel through the folder `~/labs/.cyberchef`. Save my files and Get a file leave it out. The first lines of `docs/lab/bridge.js` of the CTF Terminal describe the files of a call.
+- `http-request` and `dns-over-https` are refused. A tab machine has no network, and a program inside it must not get one through its page.
+
+One call takes about half a second in the 32-bit machine and one to three seconds in the 64-bit machines, because every program start is slow in an emulated machine. The CTF Terminal answers at once and is the better place for long decoding work.
+
+Tested on December 17, 2026 in Chrome 153 on Linux, against a local copy of the four sites served from one address. The 64-bit machines came from a local run of the build steps with the files of this repository and of parrot-in-browser. The 32-bit machine was the published one. Everything was typed into the student's own terminal of the machine.
+
+| Test | Result |
+| --- | --- |
+| The command in each machine: pipes of operations and Linux programs, an operation by its own name, files in and out, a zip packed and unpacked, 20,000 random bytes there and back, a loop that keeps its lines, `sort` still the Linux program, the network operations refused, 80 calls one after the other, six at once, nothing left in the folder of the calls | 21 of 21 checks on Kali 32-bit, on Kali 64-bit and on Parrot OS |
+| Time of one call | 0.4 to 0.7 seconds on Kali 32-bit, 1.2 to 2.9 seconds on Kali 64-bit, 1.9 to 2.5 seconds on Parrot OS |
+| The 64-bit Kali page isolating itself with its service worker, as on GitHub Pages | 19 of 19 checks of the short form of the test above |
+| Kali 32-bit, Load saved machine: a save made by a page without the command, and a save made with it | 13 of 13. The command came by itself about 10 seconds after the old save was loaded, and worked at once after the new one |
+| Kali 32-bit in a tab that was hidden for more than five minutes | Every call answered |
+| The network between the three kinds of machine, with the new script on every page | 24 of 24 |
+| The CTF Terminal on the network with Kali 32-bit and Kali 64-bit: ping in both directions, a refused connection, a port scan, the pages naming it | 15 of 15 |
+
+Not tested: the published sites (the results above are from before the release), Firefox, Safari and Edge.
+
 ## Kali in this tab, 64-bit
 
 This machine has the 64-bit kernel that Kali ships, so an x86-64 program runs on it directly and the real `gdb`, `strace` and `ltrace` trace it. Its emulator is much slower than the 32-bit one. The 32-bit machine runs the COSC 332 targets too, through its lab runner. Use this machine when a lab needs a real 64-bit system.
@@ -323,7 +362,11 @@ Tested on December 4, 2026 on the published site in headless Chrome. The machine
 
 ## CTF Terminal
 
-A terminal that runs in a browser tab, for capture the flag games and labs. It has a shell with the everyday Linux commands, and every operation of CyberChef 11.7.0 as a command: `from-base64`, `xor`, `magic` and 503 more, with pipes, options and help pages. With the everyday commands and its own tools for capture the flag work, such as `xortool` and `pngcheck`, it has 706 commands. It is not a machine. It is a program written for the browser, so it starts in about two seconds, and it cannot run Linux programs such as `nmap` or `gdb`.
+A terminal that runs in a browser tab, for capture the flag games and labs. It has a shell with the everyday Linux commands, and every operation of CyberChef 11.7.0 as a command: `from-base64`, `xor`, `magic` and 503 more, with pipes, options and help pages. With the everyday commands and its own tools for capture the flag work, such as `xortool` and `pngcheck`, it has 709 commands. It is not a machine. It is a program written for the browser, so it starts in about two seconds, and it cannot run Linux programs such as `nmap` or `gdb`.
+
+It also joins the network of the tab machines when its `ping`, `ifconfig` or `ip` command runs. It takes a machine number as the tab machines do, their pages list it as CTF Terminal, and they can ping it. It answers ping only: a connection to it is refused at once.
+
+It runs the `cyberchef` command of the tab machines too (see above).
 
 - Repository: https://github.com/CUNY-devharsh/ctf-terminal
 - Site: https://cuny-devharsh.github.io/ctf-terminal/

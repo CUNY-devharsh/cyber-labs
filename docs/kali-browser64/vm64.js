@@ -10,6 +10,8 @@
   var info = null, term = null, fit = null, pty = null, machine = null, disk = null;
   var running = false, dirty = false, shareMount = null;
   var SHARE = "/share", SIZE_FILE = ".size", MAX_SAVE = 256 * 1048576;
+  /* The cyberchef command keeps its calls to the page in this folder of ~/labs. They are not the student's files. */
+  var CHEF_FOLDER = ".cyberchef";
 
   function setStatus(kind, text) {
     statusDot.className = "vm-dot" + (kind ? " " + kind : "");
@@ -153,7 +155,7 @@
   function listShare(dir, out) {
     var FS = machine.FS;
     FS.readdir(dir).forEach(function (name) {
-      if (name === "." || name === ".." || (dir === SHARE && name === SIZE_FILE)) return;
+      if (name === "." || name === ".." || (dir === SHARE && (name === SIZE_FILE || name === CHEF_FOLDER))) return;
       var path = dir + "/" + name, stat = FS.lstat(path);
       if (FS.isDir(stat.mode)) { out.push({ path: path.slice(SHARE.length + 1), mode: stat.mode & 511, dir: true }); listShare(path, out); }
       else if (FS.isFile(stat.mode)) out.push({ path: path.slice(SHARE.length + 1), mode: stat.mode & 511, data: FS.readFile(path) });

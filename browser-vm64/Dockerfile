@@ -140,3 +140,11 @@ RUN chmod +x /usr/local/sbin/* /usr/local/bin/* /usr/bin/systemctl \
  && echo 'HISTCONTROL=ignoreboth' >> /etc/bash.bashrc \
  && echo '. /etc/lab-bashrc' >> /home/kali/.bashrc \
  && rm -f /etc/profile.d/80-systemd-osc-context.sh
+# The cyberchef command (rootfs/usr/local/bin/cyberchef) hands the CyberChef
+# operations to the page of the machine. Every operation is also a command of
+# its own, through a link in /usr/local/games. That folder is last in the search
+# path, so a Linux program of the same name runs first. The links are made
+# here. lab-start makes the folder for the calls when the machine starts.
+RUN /usr/local/bin/cyberchef --setup /tmp image \
+ && rmdir /tmp/.cyberchef && rm -f /etc/cyberchef.dir \
+ && test -L /usr/local/games/to-base64 && test ! -e /usr/local/games/sort
