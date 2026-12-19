@@ -248,7 +248,7 @@ Tested again on December 18, 2026, after the release, on the published sites in 
 | The CTF Terminal on the network with Kali 32-bit and Kali 64-bit: ping in both directions, a refused connection, a port scan, the pages naming it | 15 of 15 |
 | The CTF Terminal alone: `ifconfig`, `ip addr`, `ip route`, `ping`, the count of 709 commands | 12 of 12 |
 
-Not tested on the published sites: Load saved machine with an older save, a hidden tab, the page isolating itself as a test of its own, and Parrot OS on the network together with the other machines. They passed before the release, as the first table says. Not tested at all: Firefox, Safari and Edge.
+Not tested on the published sites: Load saved machine with an older save, a hidden tab, the page isolating itself as a test of its own, and Parrot OS on the network together with the other machines. They passed before the release, as the first table says. The section Browsers below has the results in Firefox, WebKit and Edge.
 
 ## Kali in this tab, 64-bit
 
@@ -369,6 +369,34 @@ The page, the build files and the workflow all live in that repository. Its READ
 The system starts from the official `parrotsec/core` image and installs every package from Parrot's own archive. User `user`, password `parrot`, sudo without a password. It has the same lab tools as the 64-bit Kali machine, the same small init in place of systemd, no desktop and no internet. There is no 32-bit Parrot machine, because Parrot publishes no 32-bit packages.
 
 Tested on December 4, 2026 on the published site in headless Chrome. The machine was running 11 to 14 seconds after the page opened. These worked: `lab-info`, `sudo`, Python with pandas and numpy, `gcc`, `javac` and `java` (117 seconds for both), `gdb` (48 seconds with the compile), the `hashcat` command, `systemctl start ssh`, `lab-targets` with `nmap`, and Save my files followed by a reload. The course labs were not run on it.
+
+## Metasploitable 2 in this tab
+
+The practice target: Metasploitable 2, the Linux machine that Rapid7 made weak on purpose, in a browser tab. It is the machine that the Kali and Parrot tabs can practice on. It joins the same private network between the tabs, as machine N at `10.0.0.N`.
+
+- Repository: https://github.com/CUNY-devharsh/metasploitable-in-browser
+- Site: https://cuny-devharsh.github.io/metasploitable-in-browser/
+
+The system is the one from Rapid7's download, with no file changed. It runs on v86, the emulator of the 32-bit Kali. The page starts it from a saved moment, so it is ready a few seconds after a download of about 60 MB, and every reload starts it fresh. It asks for its address with DHCP, and its own page answers. Its README says how that works, how the site is built and what was tested.
+
+It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `metasploitable-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `metasploitable-browser` to that course's `environments` list.
+
+It has no `cyberchef` command. That command needs a folder that the machine shares with its page, and the emulator offers such a folder only to newer Linux kernels than the one of 2008 in this machine. Run `cyberchef` in the Kali or Parrot tab beside it.
+
+## Browsers
+
+Tested on December 18 and 19, 2026 on Linux, on the published sites: Chrome 153, Edge 159, Firefox 159, and WebKit 27.2, which is the engine of Safari in its build for Linux. Safari itself on a Mac or a phone was not tested.
+
+| | Chrome | Edge | Firefox | WebKit (engine of Safari) |
+| --- | --- | --- | --- | --- |
+| CTF Terminal | All tests pass | All tests pass | All tests pass | All tests pass |
+| Kali in this tab (32-bit), with the `cyberchef` command | 21 of 21 | 21 of 21 | 21 of 21 | 21 of 21 |
+| The network between the CTF Terminal, Kali 32-bit and Kali 64-bit | 15 of 15 | 15 of 15 | 15 of 15 | 14 of 15: one complaint in the console of the 64-bit page, now mended |
+| Kali in this tab, 64-bit | 21 of 21 | 21 of 21 | Starts and works at about half the speed. In one run of two it stopped after three and a half minutes: the browser said out of memory when the emulator made one more compiled module | Starts and works, but the memory of the browser grew by about 300 MB every ten seconds of work, from 2.6 GB to 5.5 GB in 100 seconds, where the test was stopped |
+| Parrot OS in this tab | 21 of 21 | 19 of 19 in the second run. In the first run the machine stopped answering once (see Known problem above) | Not run: it is the same emulator as the 64-bit Kali | Not run: the same emulator |
+| Metasploitable 2 in this tab | 16 of 16, on a local build before its first release | 16 of 16, on a local build before its first release | 16 of 16, on a local build before its first release | 16 of 16, on a local build before its first release |
+
+The 64-bit machines are for Chrome and Edge. Their emulator compiles each piece of the program it runs into a small WebAssembly module, many thousands of them. Chrome and Edge cope with that. Firefox ran out of room for them, and WebKit kept their memory. Their pages now say so to a visitor who comes with Firefox or Safari, and point to the 32-bit machine and the CTF Terminal, which work in all four.
 
 ## CTF Terminal
 

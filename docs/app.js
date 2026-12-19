@@ -91,7 +91,7 @@
     var about = el("div", { "class": "machine-about" });
     var nameRow = el("div", { "class": "machine-name" });
     nameRow.appendChild(el("h3", null, env.name));
-    nameRow.appendChild(el("span", { "class": "family", "data-family": env.family }, { windows: "Windows", parrot: "Parrot OS", tool: "Browser tool" }[env.family] || "Kali Linux"));
+    nameRow.appendChild(el("span", { "class": "family", "data-family": env.family }, { windows: "Windows", parrot: "Parrot OS", tool: "Browser tool", target: "Practice target" }[env.family] || "Kali Linux"));
     if (course && inCourse) nameRow.appendChild(el("span", { "class": "tag tag-course" }, "Used in " + course.code));
     if (env.status === "beta") nameRow.appendChild(el("span", { "class": "tag" }, "Beta"));
     about.appendChild(nameRow);

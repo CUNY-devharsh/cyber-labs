@@ -67,7 +67,8 @@
       try {
         var xhr = new XMLHttpRequest();
         xhr.open("GET", this.url(i) + other + (attempt ? "&try=" + attempt : ""), false);
-        try { xhr.timeout = 20000; } catch (e) { /* a page's main thread may not set it */ }
+        /* only a worker may set a time limit on a request that it waits for; a page that tries is told off in the console of WebKit */
+        if (typeof window === "undefined") { try { xhr.timeout = 20000; } catch (e) { /* not allowed here */ } }
         xhr.overrideMimeType("text/plain; charset=x-user-defined");
         xhr.send();
         status = xhr.status;

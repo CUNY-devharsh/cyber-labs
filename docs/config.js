@@ -86,6 +86,24 @@ window.LAB_CONFIG = {
       status: "beta"
     },
     {
+      /* The practice target: Metasploitable 2 by Rapid7 with its unchanged
+         system, on the v86 emulator. The page and the build live in their own
+         repository, CUNY-devharsh/metasploitable-in-browser, which publishes
+         its own site. */
+      id: "metasploitable-browser",
+      family: "target",
+      name: "Metasploitable 2 in this tab",
+      summary: "The practice target by Rapid7: a Linux machine that was made weak on purpose. It runs inside your browser, and a Kali or Parrot tab in the same browser reaches it over the private network of the tabs. No account, no time limit, nothing to install.",
+      page: "/metasploitable-in-browser/",
+      buttonText: "Open Metasploitable 2 in this tab",
+      machineLabel: "Runs on your own computer",
+      firstStart: "Ready a few seconds after a download of about 60 MB.",
+      signIn: "User msfadmin, password msfadmin",
+      opens: "The screen of the machine opens in the page. Its address on the lab network is under the screen.",
+      tip: "Open it beside a Kali or Parrot machine in the same browser. It is not on the internet, and every reload starts it fresh.",
+      status: "beta"
+    },
+    {
       /* Not a machine. A terminal written for the browser, with every
          CyberChef operation as a command. The page and its tests live in
          their own repository, CUNY-devharsh/ctf-terminal, which publishes its
