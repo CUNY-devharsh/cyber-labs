@@ -35,7 +35,13 @@ if [[ $mark == ok && $number =~ ^[0-9]+$ && $number -ge 1 && $number -le 254 && 
   ip link set dev eth0 down 2>/dev/null
   ip link set dev eth0 address "$(printf '52:54:00:4c:41:%02x' "$number")" 2>/dev/null
   ip addr flush dev eth0 2>/dev/null
+  # A route of the kind made below, left from an earlier start under another number.
+  ip route flush table local proto static dev lo 2>/dev/null
   if ip addr add "10.0.0.$number/24" dev eth0 2>/dev/null && ip link set dev eth0 up 2>/dev/null; then
+    # nmap as root scans the machine's own address through a socket tied to "lo". Linux
+    # keeps the route for that address on the card, so no answer came back and every
+    # port looked filtered. A second route on "lo" lets the machine scan itself.
+    ip route prepend local "10.0.0.$number" dev lo table local src "10.0.0.$number" proto static 2>/dev/null
     net="  This is machine $number at 10.0.0.$number. Lab machines in other tabs of this browser reach it at that address."
   fi
 fi

@@ -77,7 +77,10 @@ The lab machines that run in a tab share one private network: Kali in this tab, 
 - A 64-bit machine sets its card up when the tab opens. The page sends the machine number in the line that also carries the terminal size, and `lab-start` gives the card its hardware address and its IP address.
 - The 32-bit machine switches its card on only when a second lab machine is open. The tabs find each other through a second BroadcastChannel and through the list of held locks. To join, the page reloads the `ne2k_pci` driver through the root shell on `ttyS0`, because v86 gives a restored machine a new card address, and then sets the IP address. With one tab the card stays off and the workaround below is not installed.
 - Save machine, and Save my files on the 64-bit machines, keep one save for each open tab of the same kind of machine. The first tab uses the save that existed before.
-- `ping` works without `sudo`. The machines set `net.ipv4.ping_group_range`, because their root file systems cannot carry the file capability that ping normally has. `nmap` still needs `sudo`.
+- `ping` works without `sudo`. The machines set `net.ipv4.ping_group_range`, because their root file systems cannot carry the file capability that ping normally has.
+- `nmap` works without `sudo` too, as on an installed Kali. Kali's starter `/usr/bin/nmap` counts on rights that the package stores as file capabilities. The file system of the 32-bit machine cannot hold them, so plain `nmap` stopped there with "Couldn't open a raw socket". After every start the page of the 32-bit machine now puts a starter in its place that takes the same rights from `sudo`; nmap still runs as the user `kali`, and the files it writes belong to that user. The 64-bit Kali needed no change.
+- A machine can scan its own lab address. nmap as root sends such a scan through a socket tied to `lo`. Linux keeps the route for the address on the network card, so no answer came back: every port looked filtered and the scan of 1,000 ports took over 3 minutes. Each machine now adds a second route for its own address on `lo` when it sets the address (the page of the 32-bit machine when it joins, `lab-start` in the 64-bit machines). The same scan now takes a few seconds and shows the real ports. The published 64-bit Kali gets the changed `lab-start` with the next build of its image, which is started by hand in cyber-labs-kali64. Until then, scan `127.0.0.1` there, or the other machines.
+- The start message of the 32-bit machine says that its card switches on when a second lab machine is open, and that this takes about 15 seconds. Until then `ip addr` shows `eth0` down. The line under the terminal says when the network is ready.
 
 v86 0.5.476 has two faults that stop a 32-bit machine for good once the card carries traffic. The page works around both in `steadyInterrupts()` in `docs/kali-browser/vm.js`. Check them again when the emulator version changes.
 
@@ -377,13 +380,15 @@ The practice target: Metasploitable 2, the Linux machine that Rapid7 made weak o
 - Repository: https://github.com/CUNY-devharsh/metasploitable-in-browser
 - Site: https://cuny-devharsh.github.io/metasploitable-in-browser/
 
-The system is the one from Rapid7's download, with no file changed. It runs on v86, the emulator of the 32-bit Kali. The page starts it from a saved moment, so it is ready a few seconds after a download of about 60 MB, and every reload starts it fresh. It asks for its address with DHCP, and its own page answers. Its README says how that works, how the site is built and what was tested.
+The system is the one from Rapid7's download, with no file changed or removed. Six small files are added for the terminal of the page and the `cyberchef` command. It runs on v86, the emulator of the 32-bit Kali. The page starts it from a saved moment, so it is ready a few seconds after a download of about 60 MB, and every reload starts it fresh. It asks for its address with DHCP, and its own page answers. Its README says how that works, how the site is built and what was tested.
 
 Tested on December 19, 2026 on the published site: 16 of 16 checks in Chrome, in Edge, in Firefox and in WebKit. The CTF Terminal pinged the machine, someone signed in at its screen, and a 32-bit Kali tab pinged it, found four of its services open and loaded the start page of its web server.
 
 It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `metasploitable-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `metasploitable-browser` to that course's `environments` list.
 
-It has no `cyberchef` command. That command needs a folder that the machine shares with its page, and the emulator offers such a folder only to newer Linux kernels than the one of 2008 in this machine. Run `cyberchef` in the Kali or Parrot tab beside it.
+Since version 2 of that site, the page shows a terminal on a serial port of the machine in place of the screen of the emulated PC: it fills its box, keeps earlier lines to scroll back to, and goes full screen. `cyberchef` and the names of the CyberChef operations are commands in the machine too. The emulator offers a shared folder only to newer Linux kernels than the one of 2008 in this machine, so a small program in the machine carries the files of each call to the page over a second serial port. Version 2 passed 24 of 24 checks on a local build in Chrome, Edge, Firefox and WebKit on December 19, 2026 (UTC).
+
+The tools inside the machine are from 2008. Its own `nmap` is version 4.53 and tries the ports of its 2008 list, so a scan that the machine runs on itself differs from a scan by Kali. Scan from the Kali or Parrot tab.
 
 ## Browsers
 

@@ -295,6 +295,11 @@
       "modprobe -r ne2k_pci 2>/dev/null; modprobe ne2k_pci && sleep 1 && " +
       "I=$(ls /sys/class/net | grep -v '^lo$' | head -n 1) && test -n \"$I\" && " +
       "ip addr flush dev \"$I\" && ip addr add " + address(myNumber) + "/24 dev \"$I\" && ip link set \"$I\" up && " +
+      /* A scan of the machine's own address by nmap as root goes out through a socket tied to "lo". The route that
+         Linux makes for the address belongs to the card, so the answers never came and every port looked filtered.
+         A second route for the same address on "lo" lets the machine scan itself. The routes of this kind are
+         cleared first: a saved machine can start again under another number. */
+      "{ ip route flush table local proto static dev lo 2>/dev/null; ip route prepend local " + address(myNumber) + " dev lo table local src " + address(myNumber) + " proto static; true; } && " +
       "{ grep -q '^# Lab machines' /etc/hosts || { echo '# Lab machines in the tabs of this browser'; for i in $(seq 1 " + MOST + "); do echo \"10.0.0.$i machine$i\"; done; } >> /etc/hosts; }", 60)
       .then(function (r) { netState = r.code === 0 ? "ready" : "failed"; })
       .catch(function () { netState = "failed"; })
@@ -421,6 +426,24 @@
     });
   }
 
+  /* Kali lets the user kali run nmap without sudo. Its starter /usr/bin/nmap counts on rights
+     that the package stores as file capabilities, and the file system of this machine cannot
+     hold them, so nmap stopped with "Couldn't open a raw socket". The page puts this starter in
+     its place after every start. It changes nothing when the starter is not the one Kali ships. */
+  var NMAP_STARTER = [
+    "#!/bin/sh",
+    "# Kali lets you run nmap without sudo: the package gives the program its network rights as",
+    "# file capabilities. The file system of this machine cannot store them, so the page of the",
+    "# machine put this file here. It hands nmap the same rights through sudo; nmap still runs as you.",
+    "if [ \"$(id -u)\" -eq 0 ]; then exec /usr/lib/nmap/nmap \"$@\"; fi",
+    "caps=+net_raw,+net_admin,+net_bind_service",
+    "exec sudo -n setpriv --reuid \"$(id -u)\" --regid \"$(id -g)\" --init-groups --inh-caps \"$caps\" --ambient-caps \"$caps\" env HOME=\"$HOME\" USER=\"$(id -un)\" LOGNAME=\"$(id -un)\" NMAP_PRIVILEGED=1 /usr/lib/nmap/nmap \"$@\""
+  ];
+  function mendNmap() {
+    return control("[ -x /usr/lib/nmap/nmap ] && grep -q -- --privileged /usr/bin/nmap 2>/dev/null && ! grep -q setpriv /usr/bin/nmap && command -v setpriv >/dev/null && " +
+      "printf '%s\\n' " + NMAP_STARTER.map(function (line) { return "'" + line + "'"; }).join(" ") +
+      " > /usr/bin/nmap.new && chmod 755 /usr/bin/nmap.new && mv /usr/bin/nmap.new /usr/bin/nmap; true", 30).catch(function () {});
+  }
   /* Runs after a fresh start and after a saved machine is loaded. */
   function afterStart(fresh) {
     running = true;
@@ -432,7 +455,8 @@
       term.writeln("\x1b[1mKali tools on a real Linux kernel, running inside this browser tab\x1b[0m");
       term.writeln("  lab-info      show what this machine is and what is installed");
       term.writeln("  lab-targets   start practice targets on this machine (web and SSH)");
-      term.writeln("  This is machine " + myNumber + ". Open a second lab machine in another tab and the two reach each other: this one is " + address(myNumber) + ".");
+      term.writeln("  This is machine " + myNumber + ". Its network card (eth0, " + address(myNumber) + ") switches on when a second lab machine is open in another tab.");
+      term.writeln("  That takes about 15 seconds. The line under the terminal says when the network is ready.");
       term.writeln("  There is no internet. Press Save machine before you close the tab.");
       term.writeln("");
     }
@@ -442,6 +466,7 @@
        setting lets ping work without sudo: the image cannot give the ping program
        the privilege it normally has. */
     control("date -s @" + Math.floor(Date.now() / 1000) + " >/dev/null; sysctl -q -w net.ipv4.ping_group_range='0 2147483647'").catch(function () {});
+    mendNmap();
     meetNetwork();
     /* The new size makes the shell draw its prompt. If the size happened to be
        the same as before, nothing is drawn, so press Enter for the student. */
