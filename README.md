@@ -379,6 +379,8 @@ The practice target: Metasploitable 2, the Linux machine that Rapid7 made weak o
 
 The system is the one from Rapid7's download, with no file changed. It runs on v86, the emulator of the 32-bit Kali. The page starts it from a saved moment, so it is ready a few seconds after a download of about 60 MB, and every reload starts it fresh. It asks for its address with DHCP, and its own page answers. Its README says how that works, how the site is built and what was tested.
 
+Tested on December 19, 2026 on the published site: 16 of 16 checks in Chrome, in Edge, in Firefox and in WebKit. The CTF Terminal pinged the machine, someone signed in at its screen, and a 32-bit Kali tab pinged it, found four of its services open and loaded the start page of its web server.
+
 It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `metasploitable-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `metasploitable-browser` to that course's `environments` list.
 
 It has no `cyberchef` command. That command needs a folder that the machine shares with its page, and the emulator offers such a folder only to newer Linux kernels than the one of 2008 in this machine. Run `cyberchef` in the Kali or Parrot tab beside it.
@@ -391,10 +393,12 @@ Tested on December 18 and 19, 2026 on Linux, on the published sites: Chrome 153,
 | --- | --- | --- | --- | --- |
 | CTF Terminal | All tests pass | All tests pass | All tests pass | All tests pass |
 | Kali in this tab (32-bit), with the `cyberchef` command | 21 of 21 | 21 of 21 | 21 of 21 | 21 of 21 |
-| The network between the CTF Terminal, Kali 32-bit and Kali 64-bit | 15 of 15 | 15 of 15 | 15 of 15 | 14 of 15: one complaint in the console of the 64-bit page, now mended |
+| The network between the CTF Terminal, Kali 32-bit and Kali 64-bit | 15 of 15 | 15 of 15 | 15 of 15 | 14 of 15 with one complaint in the console of the 64-bit page. 15 of 15 after that page was mended |
 | Kali in this tab, 64-bit | 21 of 21 | 21 of 21 | Starts and works at about half the speed. In one run of two it stopped after three and a half minutes: the browser said out of memory when the emulator made one more compiled module | Starts and works, but the memory of the browser grew by about 300 MB every ten seconds of work, from 2.6 GB to 5.5 GB in 100 seconds, where the test was stopped |
 | Parrot OS in this tab | 21 of 21 | 19 of 19 in the second run. In the first run the machine stopped answering once (see Known problem above) | Not run: it is the same emulator as the 64-bit Kali | Not run: the same emulator |
-| Metasploitable 2 in this tab | 16 of 16, on a local build before its first release | 16 of 16, on a local build before its first release | 16 of 16, on a local build before its first release | 16 of 16, on a local build before its first release |
+| Metasploitable 2 in this tab | 16 of 16 | 16 of 16 | 16 of 16 | 16 of 16 |
+
+After the changes of December 19 were published, the short test of the `cyberchef` command passed again in Chrome on Kali 64-bit and on Parrot OS, 19 of 19 on each, and the note for Firefox and Safari showed on both pages.
 
 The 64-bit machines are for Chrome and Edge. Their emulator compiles each piece of the program it runs into a small WebAssembly module, many thousands of them. Chrome and Edge cope with that. Firefox ran out of room for them, and WebKit kept their memory. Their pages now say so to a visitor who comes with Firefox or Safari, and point to the 32-bit machine and the CTF Terminal, which work in all four.
 
