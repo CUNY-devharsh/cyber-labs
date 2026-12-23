@@ -1,0 +1,21 @@
+diff --git a/tcg/wasm32.h b/tcg/wasm32.h
+index 82ac7e3..7a580b3 100644
+--- a/tcg/wasm32.h
++++ b/tcg/wasm32.h
+@@ -37,6 +37,15 @@ int get_core_nums();
+ 
+ void init_wasm32();
+ 
+-#define INSTANTIATE_NUM 1500
++/*
++ * A block of guest code runs in the interpreter this many times before it is
++ * compiled to a WebAssembly module of its own. The value was 1500. Every
++ * module costs the browser time to make and memory to keep, and most blocks
++ * that pass 1500 runs do not run much longer. Measured in Chrome with the
++ * 64-bit Kali machine of cyber-labs (December 2026), eight everyday tasks
++ * took 163 s with 1500, 168 s with 300, and about 100 s with 4000 and with
++ * 8000. A loop that runs for long was as fast with each value.
++ */
++#define INSTANTIATE_NUM 8000
+ 
+ #endif

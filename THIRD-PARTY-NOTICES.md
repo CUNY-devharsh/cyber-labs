@@ -35,7 +35,7 @@ The site serves the license texts beside the programs: `qemu/LICENSE-qemu.txt`, 
 
 ## The QEMU patches
 
-The three patches in `browser-vm64/qemu/patches/` change QEMU source files. The lines a patch quotes from QEMU stay under the license of the file they come from: `hw/9pfs/9p-local.c` is under GPL version 2, `hw/9pfs/9p-util.h` is under GPL version 2 or later, and `tcg/wasm32/tcg-target.c.inc` is under the MIT license.
+The four patches in `browser-vm64/qemu/patches/` change QEMU source files. The lines a patch quotes from QEMU stay under the license of the file they come from: `hw/9pfs/9p-local.c` is under GPL version 2, `hw/9pfs/9p-util.h` is under GPL version 2 or later, and `tcg/wasm32/tcg-target.c.inc` is under the MIT license.
 
 The patch in `browser-vm/x64/qemu-lab.patch` changes QEMU 9.2.4, which runs 64-bit programs inside the 32-bit machine. The files it changes in `linux-user/` are under GPL version 2 or later, and `gdbstub/gdbstub.c` is under LGPL version 2 or later.
 

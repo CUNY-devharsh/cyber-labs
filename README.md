@@ -149,6 +149,24 @@ Tested on December 23, 2026 in Chrome 159 on Linux, with the page files of this 
 | On the published site, the same day: the rest checks of the first row | 11 of 11 checks. The whole browser used 6 % of one core while the machine rested, a typed command was answered after 0.4 seconds, `sleep 45` ended after 45.5 seconds |
 | On the published sites, the same day: Kali 32-bit, Metasploitable 2 and the CTF Terminal on one network | 19 of 19 checks |
 
+### Smaller translated blocks
+
+The emulator turns the machine code that runs often into WebAssembly, by default up to three pages of memory in one block. Chrome and Edge run a new block slowly until they have optimized it, and a big block takes them long. So new work in the machine was slow there at first: the first run of a shell loop took 16 to 18 seconds, each later run 3.6 seconds, and the machine ran 16 to 40 million instructions a second for the first twelve seconds where it later ran 150 million. Waiting for the browser to compile was not the cause: with every block compiled at once the times were the same.
+
+`smallBlocks()` in `docs/kali-browser/vm.js` sets the emulator to one page for a block (`set_jit_config(1, 1)`, a setting v86 exports). `?blocks=3` at the end of the address gives the old size, for a comparison. Measured on December 23, 2026 on the two-core test computer, six tasks one after the other in a fresh machine:
+
+| | Chrome 159, three pages | Chrome 159, one page | Firefox, three and one | WebKit, three and one |
+| --- | --- | --- | --- | --- |
+| Shell loop of 20,000 steps, first run | 16.4 s | 11.0 s | 8.6 and 8.6 s | 8.1 and 8.1 s |
+| Python sum of 300,000 squares, first run | 7.0 to 7.7 s | 3.3 s | 2.8 and 2.8 s | 2.8 and 3.6 s |
+| `gcc` on a small program, first run | 10.1 to 14.2 s | 6.3 s | 5.0 and 4.6 s | 5.7 and 4.6 s |
+| SHA-256 of 20 MB | 4.5 to 4.9 s | 3.7 s | 4.9 and 4.5 s | 3.2 and 2.8 s |
+| All six tasks | 96 to 100 s | 77.5 s | 80 and 81 s | 79 and 65 s |
+
+With two pages Chrome needed 79 seconds, with six pages a first shell loop took 21 seconds. The other setting of the emulator, how many more basic blocks one block may hold, made no difference. With one page, the test of Kali 32-bit, Metasploitable 2 and the CTF Terminal on one network passed 19 of 19 checks in 74 seconds, where it had needed 105 to 119.
+
+The pages of Metasploitable 2 and Juice Shop set the same.
+
 ### How it is built
 
 `browser-vm/build.sh` does the whole job. It needs Docker, Node 20 or newer, Python 3 with the `zstandard` module, `zstd` and `git`.
@@ -286,7 +304,7 @@ This machine has the 64-bit kernel that Kali ships, so an x86-64 program runs on
 | Item | Value |
 | --- | --- |
 | Page | `docs/kali-browser64/`, published at `/cyber-labs-kali64/` by the repository `cyber-labs-kali64` (see Where it is published) |
-| Emulator | QEMU 8.2.0 (`qemu-system-x86_64`) compiled to WebAssembly. The source is [qemu-wasm](https://github.com/ktock/qemu-wasm) at commit `0ef7b4e`, with three patches in `browser-vm64/qemu/patches/` |
+| Emulator | QEMU 8.2.0 (`qemu-system-x86_64`) compiled to WebAssembly. The source is [qemu-wasm](https://github.com/ktock/qemu-wasm) at commit `0ef7b4e`, with four patches in `browser-vm64/qemu/patches/` |
 | Kernel | Linux 7.2.15+kali-amd64, the kernel Kali ships |
 | User space | Kali rolling, 64-bit packages from the official `kalilinux/kali-rolling` image. BusyBox init and bash start the machine, not systemd and zsh |
 | Memory | 512 MB for the machine. The tab that runs it holds about 1.1 GB after the start and about 1.5 GB after heavy work (see Processor and memory of the tab) |
@@ -352,7 +370,20 @@ With these changes the 64-bit Kali, Parrot OS and the CTF Terminal ran together 
 
 On the published site, after the workflow rebuilt the image on December 23, 2026 (image `cd67ac6ffb0b5701`), through the same test computer: the machine ran 20 seconds after the page opened, the tab held 1,122 MB after the start and 1,489 MB after the eight tasks, the idle machine used 6 % of one core, and the eight tasks took 163 seconds. The published 64-bit Kali, Parrot OS and the CTF Terminal in one browser passed 15 of 15 network checks.
 
-Not changed: the speed of the machine itself. QEMU runs a block of the machine's code in an interpreter until the block has run 1,500 times and only then compiles it to WebAssembly, one module for each block, and it keeps at most 15,000 such modules. A shell loop is four to five times slower here than in the 32-bit machine.
+**A block is compiled later.** QEMU runs a block of the machine's code in an interpreter until the block has run a set number of times, and only then compiles it to WebAssembly, one module for each block. The number was 1,500. Every module costs the browser time to make and memory to keep, and most blocks that pass 1,500 runs do not run much longer. `browser-vm64/qemu/patches/0004-wasm-backend-compile-a-block-after-8000-runs.patch` sets 8,000. Measured on December 23, 2026 with copies of the published emulator in which only this number was changed, on the published machine image:
+
+| Number of runs before a block is compiled | The eight tasks | Of them: `gdb`, 40 MB from the disk, `nmap` | Memory of the tab after them |
+| --- | --- | --- | --- |
+| 300 | 168 s | 41.9 s, 35.5 s, 14.5 s | 1,580 MB |
+| 1,500, as published | 164 s and 162 s | 31.9 and 31.0 s, 48.8 and 49.9 s, 21.1 and 19.8 s | 1,490 and 1,515 MB |
+| 4,000 | 118 s and 99 s | 26.2 and 22.2 s, 20.2 and 12.9 s, 14.2 and 9.7 s | 1,438 and 1,496 MB |
+| 8,000 | 104 s and 99 s | 25.0 and 22.9 s, 12.1 and 12.5 s, 11.3 and 10.5 s | 1,396 and 1,398 MB |
+
+In a run of 30 minutes of the same four jobs over and over (`tshark`, `gcc`, a Python import, `nmap`), the machine with 8,000 did 41 rounds where it had done 34, and the memory of the tab stayed between 1,520 and 1,620 MB the whole time, where it had climbed to 3,071 MB before the browser freed it. One run each.
+
+The shell loop, which runs the same blocks for long, took 20 seconds with every number. A larger number than 8,191 could not be tried this way, because it does not fit the two bytes the number has in the compiled emulator.
+
+Still slow: a shell loop is four to five times slower here than in the 32-bit machine. QEMU makes one module for each block and keeps at most 15,000 of them.
 
 ### Known problem: the machine can stop
 
@@ -400,6 +431,7 @@ The client starts the real `/usr/bin/python3` for anything the server does not h
 | `0001-9pfs-translate-emscripten-error-codes.patch` | QEMU sent the browser toolchain's error numbers to the guest. A missing file reached Linux as "Channel number out of range", so nothing could be created in `~/labs`. The patch translates all 131 codes |
 | `0002-9pfs-chmod-without-proc-on-emscripten.patch` | QEMU sets the mode of a new file through `/proc/self/fd`, which does not work in the browser. The patch uses `fchmodat` there |
 | `0003-wasm-backend-widen-operands-of-32-bit-double-multiply.patch` | A fault in the part of qemu-wasm that compiles guest code to WebAssembly. A signed 32-bit multiply of a negative number reported an overflow that did not happen. The `ssh` client checks every multiply for overflow, so it stopped with Aborted on each connection. `browser-vm64/tools/mul-check.c` is the test that showed it: 2 million wrong answers in 6 million multiplies before the patch |
+| `0004-wasm-backend-compile-a-block-after-8000-runs.patch` | One number: how often a block of guest code runs in the interpreter before it is compiled to a WebAssembly module. 8,000 in place of 1,500 made the eight tasks of the measurement above take about 100 seconds instead of 163 |
 
 The window size cannot travel over a serial line. The page writes it to `~/labs/.size`, and the shell reads that file before each prompt. A new size takes effect at the next prompt.
 
@@ -701,7 +733,7 @@ THIRD-PARTY-NOTICES.md         Software by other people in the machines and on t
 - Practice target: Metasploitable 2 by Rapid7, from the `tleemcjr/metasploitable2` image on Docker Hub. DVWA is the Damn Vulnerable Web Application project.
 - Kali in this tab runs on v86 by Fabian Hemmer and contributors (BSD 2-Clause license): https://github.com/copy/v86
 - Its BIOS files are SeaBIOS and the VGA BIOS that SeaBIOS builds (LGPL version 3). Its terminal is xterm.js (MIT license). Its kernel is from Debian 12 (GPL version 2).
-- Kali in this tab, 64-bit runs on QEMU (GPL version 2), in the WebAssembly version by Kohei Tokunaga: https://github.com/ktock/qemu-wasm. The build script and our three patches are in `browser-vm64/qemu/`. The site serves the license and a note naming the source beside the program, in `kali-browser64/qemu/`.
+- Kali in this tab, 64-bit runs on QEMU (GPL version 2), in the WebAssembly version by Kohei Tokunaga: https://github.com/ktock/qemu-wasm. The build script and our four patches are in `browser-vm64/qemu/`. The site serves the license and a note naming the source beside the program, in `kali-browser64/qemu/`.
 - Its terminal is xterm.js with xterm-pty, and fflate unpacks the disk pieces (all MIT license). Its kernel is the Kali kernel (GPL version 2).
 
 The full list, with the maker and the license of each piece, is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

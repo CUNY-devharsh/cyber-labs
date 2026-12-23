@@ -71,6 +71,19 @@
     setTimeout(pump, queue.length ? 14 : 0);
   }
 
+  /* ---------- size of the translated blocks ---------- */
+  /* The emulator turns the machine code that runs often into WebAssembly, by default up to three pages of
+     memory in one block. Chrome and Edge run a new block slowly until they have optimized it, and a big
+     block takes them long. With one page for a block, new work in the machine got going sooner there: a
+     first shell loop took 11 seconds instead of 16, a first gcc 6 instead of 10 to 14. Nothing was slower
+     in Firefox or WebKit. ?blocks=3 in the address gives the old size, for a comparison. */
+  function smallBlocks() {
+    try {
+      var pages = Number((/[?&]blocks=(\d+)/.exec(location.search) || [])[1]) || 1;
+      emulator.v86.cpu.wm.exports.set_jit_config(1, pages);
+    } catch (e) { /* an emulator without this setting stays as it is */ }
+  }
+
   /* ---------- rest ---------- */
   /* An emulated machine costs processor time even when it does nothing: its clock interrupts it 250 times a
      second, and the emulator wakes for each one. An idle Kali tab used a quarter of a processor core that way.
@@ -463,7 +476,7 @@
     emulator.add_listener("net0-send", function (frame) { if (frame && frame.length >= 14 && !(frame[0] & 1)) touch(); });
     emulator.add_listener("emulator-started", function () {
       watchFiles();
-      if (!begun) { begun = true; afterStart(true); }
+      if (!begun) { begun = true; smallBlocks(); afterStart(true); }
     });
   }
 
