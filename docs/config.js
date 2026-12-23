@@ -104,6 +104,22 @@ window.LAB_CONFIG = {
       status: "beta"
     },
     {
+      /* A web target: OWASP Juice Shop on a small 32-bit Debian, on the v86
+         emulator. The page and the build live in their own repository,
+         CUNY-devharsh/juice-shop-in-browser, which publishes its own site. */
+      id: "juice-shop-browser",
+      family: "target",
+      name: "Juice Shop in this tab",
+      summary: "OWASP Juice Shop: a web shop that was made insecure on purpose, with a score board of challenges. It runs inside your browser. The lab browser shows the shop, and a Kali or Parrot tab in the same browser reaches it over the private network of the tabs. No account, no time limit, nothing to install.",
+      page: "/juice-shop-in-browser/",
+      buttonText: "Open Juice Shop in this tab",
+      machineLabel: "Runs on your own computer",
+      firstStart: "Ready a few seconds after a download of about 50 MB.",
+      opens: "A terminal of the machine opens in the page, and a button opens the shop in the lab browser. The address of the shop is under the terminal.",
+      tip: "The shop is on port 3000 of the machine. It is slower than a real web site. It is not on the internet, and every reload starts it fresh.",
+      status: "beta"
+    },
+    {
       /* Not a machine. A terminal written for the browser, with every
          CyberChef operation as a command. The page and its tests live in
          their own repository, CUNY-devharsh/ctf-terminal, which publishes its
@@ -126,7 +142,7 @@ window.LAB_CONFIG = {
       id: "lab-browser",
       family: "tool",
       name: "Lab browser",
-      summary: "Opens the web pages of a lab machine that runs in another tab: DVWA and Mutillidae on Metasploitable 2, or the practice web target of a Kali or Parrot machine. The address bar of your browser cannot reach the lab network. This page can. No account, nothing to install.",
+      summary: "Opens the web pages of a lab machine that runs in another tab: Juice Shop, DVWA and Mutillidae on Metasploitable 2, or the practice web target of a Kali or Parrot machine. The address bar of your browser cannot reach the lab network. This page can. No account, nothing to install.",
       page: "/ctf-terminal/web/",
       buttonText: "Open the lab browser",
       machineLabel: "Runs on your own computer",

@@ -6,7 +6,7 @@ Site: https://cuny-devharsh.github.io/cyber-labs/
 
 Students open the site, pick a machine, and press Launch. The machine starts in GitHub Codespaces and shows up in their browser. They need a free GitHub account and nothing else.
 
-Three machines are different. Kali in this tab, Kali in this tab, 64-bit and Parrot OS in this tab run a real Linux kernel inside the student's own browser and need no account at all.
+Five machines are different. Kali in this tab, Kali in this tab, 64-bit and Parrot OS in this tab, and the two practice targets Metasploitable 2 in this tab and Juice Shop in this tab, run a real Linux kernel inside the student's own browser and need no account at all.
 
 Student guide for the Kali machines: [START-HERE.md](START-HERE.md). The rest of this file is for the instructor.
 
@@ -19,7 +19,10 @@ Student guide for the Kali machines: [START-HERE.md](START-HERE.md). The rest of
 | Kali in this tab | `docs/kali-browser/`, built by `browser-vm/` | A Linux kernel and the Kali tools on the v86 emulator, inside the browser |
 | Kali in this tab, 64-bit | `docs/kali-browser64/`, built by `browser-vm64/`, published by the repository `cyber-labs-kali64` | A 64-bit Linux kernel and the lab tools on QEMU compiled to WebAssembly, inside the browser |
 | Parrot OS in this tab | The repository `parrot-in-browser`, which holds the page and the build files and publishes its own site | Parrot OS 7, 64-bit, on the same QEMU build, inside the browser |
+| Metasploitable 2 in this tab | The repository `metasploitable-in-browser`, which holds the page and the build files and publishes its own site | The practice target by Rapid7 on the v86 emulator, inside the browser |
+| Juice Shop in this tab | The repository `juice-shop-in-browser`, which holds the page and the build files and publishes its own site | OWASP Juice Shop on a small 32-bit Debian on the v86 emulator, inside the browser |
 | CTF Terminal | The repository `ctf-terminal`, which holds the page and its tests and publishes its own site | A terminal written for the browser, with the everyday Linux commands and every CyberChef operation as a command. Not a machine |
+| Lab browser | A page of the `ctf-terminal` site, `/ctf-terminal/web/` | Opens the web pages of a lab machine that runs in another tab. Not a machine |
 
 GitHub Pages only serves files, so nothing runs on GitHub's side for a visitor. The site gets around that in two ways.
 
@@ -136,13 +139,15 @@ The machine rests only when all of this holds for one minute: no key, no output 
 
 A timer inside the machine can run up to four seconds late while the machine rests. `?awake` at the end of the address switches the rest off, and `?rest=20` sets the wait to 20 seconds for a test.
 
-Tested on December 23, 2026 in headless Chrome 153, with the page files of this repository over the published image:
+Tested on December 23, 2026 in Chrome 159 on Linux, with the page files of this repository over the published image:
 
 | Item | Result |
 | --- | --- |
 | An idle machine comes to rest and stays there, a typed command is answered at once (0.4 seconds), `sleep 45` ends after 45.5 seconds, a loop in the background keeps the machine awake for its whole minute and the machine rests after it, a ping from the CTF Terminal wakes it and is answered | 11 of 11 checks |
 | Save machine and Load saved machine from a resting machine, and the rest after each | 11 of 11 checks |
 | Kali 32-bit, Metasploitable 2 and the CTF Terminal on one network | 19 of 19 checks, as before |
+| On the published site, the same day: the rest checks of the first row | 11 of 11 checks. The whole browser used 6 % of one core while the machine rested, a typed command was answered after 0.4 seconds, `sleep 45` ended after 45.5 seconds |
+| On the published sites, the same day: Kali 32-bit, Metasploitable 2 and the CTF Terminal on one network | 19 of 19 checks |
 
 ### How it is built
 
@@ -345,6 +350,8 @@ What was changed:
 
 With these changes the 64-bit Kali, Parrot OS and the CTF Terminal ran together in one browser on the test computer with 8 GB and passed the 15 network checks between them. Before, two 64-bit machines did not fit there.
 
+On the published site, after the workflow rebuilt the image on December 23, 2026 (image `cd67ac6ffb0b5701`), through the same test computer: the machine ran 20 seconds after the page opened, the tab held 1,122 MB after the start and 1,489 MB after the eight tasks, the idle machine used 6 % of one core, and the eight tasks took 163 seconds. The published 64-bit Kali, Parrot OS and the CTF Terminal in one browser passed 15 of 15 network checks.
+
 Not changed: the speed of the machine itself. QEMU runs a block of the machine's code in an interpreter until the block has run 1,500 times and only then compiles it to WebAssembly, one module for each block, and it keeps at most 15,000 such modules. A shell loop is four to five times slower here than in the 32-bit machine.
 
 ### Known problem: the machine can stop
@@ -429,6 +436,8 @@ The system starts from the official `parrotsec/core` image and installs every pa
 
 Tested on December 4, 2026 on the published site in headless Chrome. The machine was running 11 to 14 seconds after the page opened. These worked: `lab-info`, `sudo`, Python with pandas and numpy, `gcc`, `javac` and `java` (117 seconds for both), `gdb` (48 seconds with the compile), the `hashcat` command, `systemctl start ssh`, `lab-targets` with `nmap`, and Save my files followed by a reload. The course labs were not run on it.
 
+On December 23, 2026 it got the processor and memory changes of the 64-bit Kali (see Processor and memory of the tab), and its workflow rebuilt the image. On the published site that day: the machine ran 25 seconds after the page opened, the tab held 1,128 MB after the start and 1,386 MB after the eight tasks, the idle machine used 9 % of one processor core at first and 7 % later (110 % before), and the eight tasks took 182 seconds.
+
 ## Metasploitable 2 in this tab
 
 The practice target: Metasploitable 2, the Linux machine that Rapid7 made weak on purpose, in a browser tab. It is the machine that the Kali and Parrot tabs can practice on. It joins the same private network between the tabs, as machine N at `10.0.0.N`.
@@ -444,7 +453,22 @@ It is not on the internet, and nothing outside the browser can reach it. The lau
 
 Since version 2 of that site, the page shows a terminal on a serial port of the machine in place of the screen of the emulated PC: it fills its box, keeps earlier lines to scroll back to, and goes full screen. `cyberchef` and the names of the CyberChef operations are commands in the machine too. The emulator offers a shared folder only to newer Linux kernels than the one of 2008 in this machine, so a small program in the machine carries the files of each call to the page over a second serial port. Version 2 passed 24 of 24 checks on a local build in Chrome, Edge, Firefox and WebKit on December 19, 2026 (UTC).
 
+Since version 3 of that site (December 23, 2026) the saved moment is taken when the web servers of the machine have served their first pages, so DVWA, Mutillidae and Tomcat answer at once instead of after 30 to 120 seconds. The machine rests when nothing calls it for 30 seconds and wakes for a key or a network frame: an idle tab uses about 6 % of one processor core instead of 125 %. The page has a button for the lab browser. Tested that day on the published site: the site test of its repository 26 of 26 checks, its web applications through the published lab browser 17 of 17 checks (start page after 1.6 seconds, DVWA sign-in and a query, Mutillidae, phpMyAdmin, TWiki, Tomcat on port 8180), and the rest 6 of 6 checks (a request to the resting machine was answered after 1.2 seconds).
+
 The tools inside the machine are from 2008. Its own `nmap` is version 4.53 and tries the ports of its 2008 list, so a scan that the machine runs on itself differs from a scan by Kali. Scan from the Kali or Parrot tab.
+
+## Juice Shop in this tab
+
+A web target: OWASP Juice Shop 19.2.1, a web shop that was made insecure on purpose, on a small 32-bit Debian 12 with Node.js 20, in a browser tab. It runs on v86, the emulator of the 32-bit Kali, and joins the same private network between the tabs. The shop is on port 3000 of the machine.
+
+- Repository: https://github.com/CUNY-devharsh/juice-shop-in-browser
+- Site: https://cuny-devharsh.github.io/juice-shop-in-browser/
+
+The page, the build files, the tests and the workflow all live in that repository. Its README says how the machine is built, what was changed in Juice Shop so that it answers in time on an emulator, and what was tested. The page starts the machine from a saved moment after a download of about 50 MB, and every reload starts it fresh. A button opens the shop in the lab browser of the CTF Terminal site. The machine rests when nothing calls it.
+
+Tested on December 23, 2026 on the published site in Chrome 159 on Linux: the site test of its repository passed 20 of 20 checks. The machine ran 4 seconds after the page opened, the first page of the shop was there after 11 seconds and its products after 16 seconds. The rest passed 6 of 6 checks, and a request to the resting machine was answered after 0.3 seconds. The shop is slower than a real web site: Node.js runs without its compiler there.
+
+It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `juice-shop-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `juice-shop-browser` to that course's `environments` list.
 
 ## Browsers
 
@@ -470,6 +494,8 @@ A terminal that runs in a browser tab, for capture the flag games and labs. It h
 It also joins the network of the tab machines when its `ping`, `ifconfig` or `ip` command runs. It takes a machine number as the tab machines do, their pages list it as CTF Terminal, and they can ping it. It answers ping only: a connection to it is refused at once.
 
 It runs the `cyberchef` command of the tab machines too (see above).
+
+Its site also has the lab browser, at `/ctf-terminal/web/`. The address bar of a browser cannot reach the network of the tabs, so this page does it: it joins the network as a machine, speaks HTTP to a lab machine over its own TCP connections and shows the pages in a frame, with links, forms, cookies and Back. It opens Juice Shop, DVWA and Mutillidae on Metasploitable 2, and the practice web server of a Kali or Parrot machine. No https and no WebSockets. The launcher lists it through the `lab-browser` block in `docs/config.js`.
 
 - Repository: https://github.com/CUNY-devharsh/ctf-terminal
 - Site: https://cuny-devharsh.github.io/ctf-terminal/
