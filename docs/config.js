@@ -120,6 +120,38 @@ window.LAB_CONFIG = {
       status: "beta"
     },
     {
+      /* A web target: OWASP WebGoat on a small 32-bit Debian with Java 17, on
+         the v86 emulator. The page and the build live in their own repository,
+         CUNY-devharsh/webgoat-in-browser, which publishes its own site. */
+      id: "webgoat-browser",
+      family: "target",
+      name: "WebGoat in this tab",
+      summary: "OWASP WebGoat: a web application that was made insecure on purpose, with lessons that explain a weakness and let you try it. It runs inside your browser. The lab browser shows WebGoat, and a Kali or Parrot tab in the same browser reaches it over the private network of the tabs. No account, no time limit, nothing to install.",
+      page: "/webgoat-in-browser/",
+      buttonText: "Open WebGoat in this tab",
+      machineLabel: "Runs on your own computer",
+      firstStart: "Ready a few seconds after a download of about 95 MB.",
+      opens: "A terminal of the machine opens in the page, and a button opens WebGoat in the lab browser. The address of WebGoat is under the terminal.",
+      tip: "Register a user with a made-up name first. The start page then needs about a minute. WebGoat is on port 8080 of the machine. It is not on the internet, and every reload starts it fresh.",
+      status: "beta"
+    },
+    {
+      /* A Windows-style machine: ReactOS on the v86 emulator. The page and the
+         build live in their own repository, CUNY-devharsh/reactos-in-browser,
+         which publishes its own site. */
+      id: "reactos-browser",
+      family: "target",
+      name: "ReactOS in this tab",
+      summary: "ReactOS: a free operating system that looks and works like Windows Server 2003. It runs inside your browser, with its desktop, as a Windows-style machine on the private network of the tabs: a target to find and scan from a Kali or Parrot tab, and a desktop with a command prompt of its own. It is not Windows. No account, no time limit, nothing to install.",
+      page: "/reactos-in-browser/",
+      buttonText: "Open ReactOS in this tab",
+      machineLabel: "Runs on your own computer",
+      firstStart: "Ready a few seconds after a download of about 25 MB.",
+      opens: "The desktop of the machine opens in the page. Its address on the lab network is under the screen.",
+      tip: "Click the screen to use its mouse and keys, and Esc to get the mouse back. Five small services are open on it: ports 7, 9, 13, 17 and 19. It is not on the internet, and every reload starts it fresh.",
+      status: "beta"
+    },
+    {
       /* Not a machine. A terminal written for the browser, with every
          CyberChef operation as a command. The page and its tests live in
          their own repository, CUNY-devharsh/ctf-terminal, which publishes its

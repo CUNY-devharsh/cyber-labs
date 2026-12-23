@@ -6,7 +6,7 @@ Site: https://cuny-devharsh.github.io/cyber-labs/
 
 Students open the site, pick a machine, and press Launch. The machine starts in GitHub Codespaces and shows up in their browser. They need a free GitHub account and nothing else.
 
-Five machines are different. Kali in this tab, Kali in this tab, 64-bit and Parrot OS in this tab, and the two practice targets Metasploitable 2 in this tab and Juice Shop in this tab, run a real Linux kernel inside the student's own browser and need no account at all.
+Seven machines are different. Kali in this tab, Kali in this tab, 64-bit and Parrot OS in this tab, and the four practice targets Metasploitable 2, Juice Shop, WebGoat and ReactOS in this tab, run a whole operating system inside the student's own browser and need no account at all.
 
 Student guide for the Kali machines: [START-HERE.md](START-HERE.md). The rest of this file is for the instructor.
 
@@ -21,6 +21,8 @@ Student guide for the Kali machines: [START-HERE.md](START-HERE.md). The rest of
 | Parrot OS in this tab | The repository `parrot-in-browser`, which holds the page and the build files and publishes its own site | Parrot OS 7, 64-bit, on the same QEMU build, inside the browser |
 | Metasploitable 2 in this tab | The repository `metasploitable-in-browser`, which holds the page and the build files and publishes its own site | The practice target by Rapid7 on the v86 emulator, inside the browser |
 | Juice Shop in this tab | The repository `juice-shop-in-browser`, which holds the page and the build files and publishes its own site | OWASP Juice Shop on a small 32-bit Debian on the v86 emulator, inside the browser |
+| WebGoat in this tab | The repository `webgoat-in-browser`, which holds the page and the build files and publishes its own site | OWASP WebGoat on a small 32-bit Debian with Java 17 on the v86 emulator, inside the browser |
+| ReactOS in this tab | The repository `reactos-in-browser`, which holds the page and the build files and publishes its own site | ReactOS, a free Windows-style operating system, with its desktop on the v86 emulator, inside the browser |
 | CTF Terminal | The repository `ctf-terminal`, which holds the page and its tests and publishes its own site | A terminal written for the browser, with the everyday Linux commands and every CyberChef operation as a command. Not a machine |
 | Lab browser | A page of the `ctf-terminal` site, `/ctf-terminal/web/` | Opens the web pages of a lab machine that runs in another tab. Not a machine |
 
@@ -163,9 +165,9 @@ The emulator turns the machine code that runs often into WebAssembly, by default
 | SHA-256 of 20 MB | 4.5 to 4.9 s | 3.7 s | 4.9 and 4.5 s | 3.2 and 2.8 s |
 | All six tasks | 96 to 100 s | 77.5 s | 80 and 81 s | 79 and 65 s |
 
-With two pages Chrome needed 79 seconds, with six pages a first shell loop took 21 seconds. The other setting of the emulator, how many more basic blocks one block may hold, made no difference. With one page, the test of Kali 32-bit, Metasploitable 2 and the CTF Terminal on one network passed 19 of 19 checks in 74 seconds, where it had needed 105 to 119.
+With two pages Chrome needed 79 seconds, with six pages a first shell loop took 21 seconds. The other setting of the emulator, how many more basic blocks one block may hold, made no difference. With one page, the test of Kali 32-bit, Metasploitable 2 and the CTF Terminal on one network passed 19 of 19 checks in 74 seconds, where it had needed 105 to 119. On the published site, after this change was live, the six tasks took 82 seconds in Chrome 159, the same network test passed 19 of 19 in 86 seconds, and the rest test of Kali passed 11 of 11.
 
-The pages of Metasploitable 2 and Juice Shop set the same.
+The pages of Metasploitable 2, Juice Shop, WebGoat and ReactOS set the same.
 
 ### How it is built
 
@@ -381,6 +383,8 @@ On the published site, after the workflow rebuilt the image on December 23, 2026
 
 In a run of 30 minutes of the same four jobs over and over (`tshark`, `gcc`, a Python import, `nmap`), the machine with 8,000 did 41 rounds where it had done 34, and the memory of the tab stayed between 1,520 and 1,620 MB the whole time, where it had climbed to 3,071 MB before the browser freed it. One run each.
 
+On the published sites, after the workflows had built the emulator with this patch (December 23, 2026, about 23 minutes each), the eight tasks took 113 seconds on the 64-bit Kali, where the published machine had needed 163, and 107 seconds on Parrot OS, where it had needed 182. The tab held 1,371 and 1,475 MB after them, and the test of both 64-bit machines on one network passed 15 of 15 checks.
+
 The shell loop, which runs the same blocks for long, took 20 seconds with every number. A larger number than 8,191 could not be tried this way, because it does not fit the two bytes the number has in the compiled emulator.
 
 Still slow: a shell loop is four to five times slower here than in the 32-bit machine. QEMU makes one module for each block and keeps at most 15,000 of them.
@@ -502,6 +506,32 @@ Tested on December 23, 2026 on the published site in Chrome 159 on Linux: the si
 
 It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `juice-shop-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `juice-shop-browser` to that course's `environments` list.
 
+## WebGoat in this tab
+
+A web target with lessons: OWASP WebGoat 2023.8, a web application that was made insecure on purpose and explains each weakness before the student tries it, on a small 32-bit Debian 12 with Java 17, in a browser tab. It runs on v86, the emulator of the 32-bit Kali, and joins the same private network between the tabs. WebGoat is on port 8080 of the machine and WebWolf on port 9090.
+
+- Repository: https://github.com/CUNY-devharsh/webgoat-in-browser
+- Site: https://cuny-devharsh.github.io/webgoat-in-browser/
+
+The page, the build files, the tests and the workflow all live in that repository. Its README says how the machine is built and why this version: 2023.8 is the last WebGoat that runs on Java 17, the newest Java that Debian 12 has for 32-bit computers. No file of WebGoat is changed. The page starts the machine from a saved moment after a download of about 95 MB, and every reload starts it fresh. A button opens WebGoat in the lab browser of the CTF Terminal site. The student registers a user with a made-up name, which exists only in that tab. The machine rests when nothing calls it.
+
+Tested on December 23, 2026 on the published site in Chrome 159 on Linux: the site test of its repository passed 21 of 21 checks. The machine ran 5 seconds after the page opened and was on the network after 12 seconds, and the sign-in page of WebGoat was in the lab browser 2 seconds after the button. On a local build, by hand: the start page with the menu of lessons came 66 seconds after a new user signed up, the first lesson after 27 seconds and the next one after 2. WebGoat is slower here than on a real computer, and its tab needs about 1.2 GB of memory.
+
+It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `webgoat-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `webgoat-browser` to that course's `environments` list.
+
+## ReactOS in this tab
+
+A Windows-style machine: ReactOS 0.4.16, a free operating system that looks and works like Windows Server 2003, with its desktop, in a browser tab. It runs on v86, the emulator of the 32-bit Kali, and joins the same private network between the tabs. It is not Windows and holds no file of Windows.
+
+- Repository: https://github.com/CUNY-devharsh/reactos-in-browser
+- Site: https://cuny-devharsh.github.io/reactos-in-browser/
+
+The page, the build files, the tests and the workflow all live in that repository. Its README says how the machine is built: the workflow downloads ReactOS, installs it unattended inside QEMU, cuts the disk into pieces and saves a moment with the desktop up. The page starts the machine from that saved moment after a download of about 25 MB and fetches a piece of the disk when the machine reads it. Every reload starts it fresh. A click on the screen gives it the mouse and the keys. Five small services are open on it for a scan from Kali or Parrot: echo, discard, daytime, quote of the day and the character generator, on ports 7, 9, 13, 17 and 19. The machine rests when nothing calls it.
+
+Tested on December 23, 2026 on the published site in Chrome 159 on Linux: the site test of its repository passed 25 of 25 checks. The machine ran 2.5 seconds after the page opened and had the address of its tab after 18 seconds. The CTF Terminal pinged it, the five services answered, the keyboard opened and closed the Start menu, and a connection to the resting machine was answered after 21 milliseconds. The same test passed 25 of 25 in Edge 159, Firefox and WebKit. The clock of the machine stays at the moment that was saved.
+
+It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `reactos-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `reactos-browser` to that course's `environments` list.
+
 ## Browsers
 
 Tested on December 18 and 19, 2026 on Linux, on the published sites: Chrome 153, Edge 159, Firefox 159, and WebKit 27.2, which is the engine of Safari in its build for Linux. Safari itself on a Mac or a phone was not tested.
@@ -527,7 +557,7 @@ It also joins the network of the tab machines when its `ping`, `ifconfig` or `ip
 
 It runs the `cyberchef` command of the tab machines too (see above).
 
-Its site also has the lab browser, at `/ctf-terminal/web/`. The address bar of a browser cannot reach the network of the tabs, so this page does it: it joins the network as a machine, speaks HTTP to a lab machine over its own TCP connections and shows the pages in a frame, with links, forms, cookies and Back. It opens Juice Shop, DVWA and Mutillidae on Metasploitable 2, and the practice web server of a Kali or Parrot machine. No https and no WebSockets. The launcher lists it through the `lab-browser` block in `docs/config.js`.
+Its site also has the lab browser, at `/ctf-terminal/web/`. The address bar of a browser cannot reach the network of the tabs, so this page does it: it joins the network as a machine, speaks HTTP to a lab machine over its own TCP connections and shows the pages in a frame, with links, forms, cookies and Back. It opens Juice Shop, WebGoat, DVWA and Mutillidae on Metasploitable 2, and the practice web server of a Kali or Parrot machine. No https and no WebSockets. The launcher lists it through the `lab-browser` block in `docs/config.js`.
 
 - Repository: https://github.com/CUNY-devharsh/ctf-terminal
 - Site: https://cuny-devharsh.github.io/ctf-terminal/
