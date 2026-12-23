@@ -36,6 +36,11 @@ if [ ! -s "$QEMU_OUT/web/qemu-system-x86_64.wasm" ] || [ ! -x "$QEMU_OUT/native/
 fi
 rm -rf "$SITE/qemu" && mkdir -p "$SITE/qemu"
 cp "$QEMU_OUT/web/"* "$SITE/qemu/"
+# The script that Emscripten wrote for QEMU (out.js) asks the page without a pause
+# whether anything is ready. An idle machine kept more than one processor core
+# busy that way. tools/patch-glue.py makes QEMU wait instead, and says how. It
+# changes the copy on the site, so the QEMU build itself stays as it is.
+python3 "$DIR/tools/patch-glue.py" "$QEMU_OUT/web/out.js" "$SITE/qemu/out.js"
 # QEMU is built with 28 MB of debug data that only a debugger reads. Leave it
 # out of the copy on the site. The page downloads the program itself and
 # unpacks it, so keep it packed: 41 MB becomes 3.4 MB on the site.

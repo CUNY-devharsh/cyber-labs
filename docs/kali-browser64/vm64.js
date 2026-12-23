@@ -8,7 +8,7 @@
   var progress = $("progress"), progressBar = $("progress-bar");
   var buttons = ["btn-save", "btn-send", "btn-get", "btn-full", "btn-more", "btn-reset"].map($);
   var info = null, term = null, fit = null, pty = null, machine = null, disk = null;
-  var running = false, dirty = false, shareMount = null;
+  var running = false, dirty = false, shareMount = null, stateBytes = null;
   var SHARE = "/share", SIZE_FILE = ".size", MAX_SAVE = 256 * 1048576;
   /* The cyberchef command keeps its calls to the page in this folder of ~/labs. They are not the student's files. */
   var CHEF_FOLDER = ".cyberchef";
@@ -458,7 +458,8 @@
             var FS = module.FS;
             FS.mkdir("/pack");
             Object.keys(files).forEach(function (name) { FS.writeFile("/pack/" + name, files[name]); });
-            FS.writeFile("/pack/vm.state", state);
+            stateBytes = state.buffer;
+            FS.writeFile("/pack/vm.state", state, { canOwn: true });   /* hand the bytes over: no second copy of 250 MB */
             files = state = wasm = null;
             disk.attach(FS, "/pack", "disk.img");
             ownShare(FS);
@@ -508,6 +509,17 @@
       }, 200);
     }).then(function () {
       running = true;
+      /* QEMU read the saved state from this file when it started and does not read it again. Unpacked it is
+         a quarter of a gigabyte, and it sat in the memory of the tab for as long as the tab was open. Remove
+         the file, and give its memory back at once where the browser can do that: otherwise the memory waits
+         for the browser's next clean-up, which an idle page may not start for minutes. */
+      try {
+        var FS = machine.FS, stateNode = FS.lookupPath("/pack/vm.state").node;
+        var stillOpen = (FS.streams || []).some(function (s) { return s && s.node === stateNode; });
+        FS.unlink("/pack/vm.state");
+        if (!stillOpen && stateBytes && stateBytes.transfer) stateBytes.transfer(0);
+      } catch (e) { /* then it stays until the clean-up */ }
+      stateBytes = null;
       progress.hidden = true;
       setStatus("running", "Running. Click the terminal and type.");
       buttons.forEach(function (b) { b.disabled = false; });

@@ -79,7 +79,7 @@ The lab machines that run in a tab share one private network: Kali in this tab, 
 - Save machine, and Save my files on the 64-bit machines, keep one save for each open tab of the same kind of machine. The first tab uses the save that existed before.
 - `ping` works without `sudo`. The machines set `net.ipv4.ping_group_range`, because their root file systems cannot carry the file capability that ping normally has.
 - `nmap` works without `sudo` too, as on an installed Kali. Kali's starter `/usr/bin/nmap` counts on rights that the package stores as file capabilities. The file system of the 32-bit machine cannot hold them, so plain `nmap` stopped there with "Couldn't open a raw socket". After every start the page of the 32-bit machine now puts a starter in its place that takes the same rights from `sudo`; nmap still runs as the user `kali`, and the files it writes belong to that user. The 64-bit Kali needed no change.
-- A machine can scan its own lab address. nmap as root sends such a scan through a socket tied to `lo`. Linux keeps the route for the address on the network card, so no answer came back: every port looked filtered and the scan of 1,000 ports took over 3 minutes. Each machine now adds a second route for its own address on `lo` when it sets the address (the page of the 32-bit machine when it joins, `lab-start` in the 64-bit machines). The same scan now takes a few seconds and shows the real ports. The published 64-bit Kali gets the changed `lab-start` with the next build of its image, which is started by hand in cyber-labs-kali64. Until then, scan `127.0.0.1` there, or the other machines.
+- A machine can scan its own lab address. nmap as root sends such a scan through a socket tied to `lo`. Linux keeps the route for the address on the network card, so no answer came back: every port looked filtered and the scan of 1,000 ports took over 3 minutes. Each machine now adds a second route for its own address on `lo` when it sets the address (the page of the 32-bit machine when it joins, `lab-start` in the 64-bit machines). The same scan now takes a few seconds and shows the real ports. The image of the 64-bit Kali was built again with the changed `lab-start` on December 19, 2026, by the scheduled run of its workflow. On December 22, 2026 (UTC) the published 64-bit Kali had the route, and a scan of its own address answered.
 - The start message of the 32-bit machine says that its card switches on when a second lab machine is open, and that this takes about 15 seconds. Until then `ip addr` shows `eth0` down. The line under the terminal says when the network is ready.
 
 v86 0.5.476 has two faults that stop a 32-bit machine for good once the card carries traffic. The page works around both in `steadyInterrupts()` in `docs/kali-browser/vm.js`. Check them again when the emulator version changes.
@@ -122,6 +122,27 @@ Tested on December 16, 2026 in headless Chrome 153, with the changed page and th
 | A machine saved while a program is busy, then loaded | Answered again 101 seconds after the load. Counter 108.5 at the save, 9.6 after the load | Answered at once. Counter 108.4 at the save, 108.5 after the load |
 | A save made with the page from before this change, loaded in the changed page while a second machine is on the network | | Passed, 14 of 14 checks |
 | On the published site, on December 17, 2026 (UTC) | | 20 loads under the same load, all answered. 3 of 3 machines saved under load went on reading. A machine saved while busy answered at once after the load |
+
+### Rest when nothing happens
+
+An emulated machine costs processor time even when it does nothing. Two things are done about it.
+
+| Cost | Measured before | What the page does | Measured after |
+| --- | --- | --- | --- |
+| The packages `lynis` and `chkrootkit` have daily timers. The page sets the clock of a saved state that is days old, so both ran after every start and searched the whole file store | 190 % of one processor core at the start, 116 % two minutes later, 104 % four minutes later | It stops both timers and both services before it sets the clock | 25 % of one core once the start is over |
+| The clock of the machine interrupts it many times a second, and the emulator wakes for each one | 25 % of one core for an idle machine, 1.1 to 1.2 million instructions a second | `docs/kali-browser/nap.js` lets the machine rest. The page stops the emulator and runs it for a tenth of a second every four seconds | 6 % of one core for the whole browser while the machine rests |
+
+The machine rests only when all of this holds for one minute: no key, no output on the terminal, no command of the page, no network frame to or from the machine, and the machine itself runs fewer than 10 million instructions a second. A working machine runs 250 to 300 million, so a scan, a build or a password search that runs by itself keeps the machine awake. A key, a frame for the machine from another tab, or work that the machine finds in one of its short moments wakes it at once. The status line says when it rests.
+
+A timer inside the machine can run up to four seconds late while the machine rests. `?awake` at the end of the address switches the rest off, and `?rest=20` sets the wait to 20 seconds for a test.
+
+Tested on December 23, 2026 in headless Chrome 153, with the page files of this repository over the published image:
+
+| Item | Result |
+| --- | --- |
+| An idle machine comes to rest and stays there, a typed command is answered at once (0.4 seconds), `sleep 45` ends after 45.5 seconds, a loop in the background keeps the machine awake for its whole minute and the machine rests after it, a ping from the CTF Terminal wakes it and is answered | 11 of 11 checks |
+| Save machine and Load saved machine from a resting machine, and the rest after each | 11 of 11 checks |
+| Kali 32-bit, Metasploitable 2 and the CTF Terminal on one network | 19 of 19 checks, as before |
 
 ### How it is built
 
@@ -263,7 +284,7 @@ This machine has the 64-bit kernel that Kali ships, so an x86-64 program runs on
 | Emulator | QEMU 8.2.0 (`qemu-system-x86_64`) compiled to WebAssembly. The source is [qemu-wasm](https://github.com/ktock/qemu-wasm) at commit `0ef7b4e`, with three patches in `browser-vm64/qemu/patches/` |
 | Kernel | Linux 7.2.15+kali-amd64, the kernel Kali ships |
 | User space | Kali rolling, 64-bit packages from the official `kalilinux/kali-rolling` image. BusyBox init and bash start the machine, not systemd and zsh |
-| Memory | 512 MB for the machine |
+| Memory | 512 MB for the machine. The tab that runs it holds about 1.1 GB after the start and about 1.5 GB after heavy work (see Processor and memory of the tab) |
 | Tools | The reverse engineering set (gdb, strace, ltrace, objdump, readelf, radare2, upx, yara, readpe, patchelf, hexedit), gcc, g++, Java, python3 with pandas, numpy, matplotlib and flask, and the system and network set: OpenSSH, Apache, nftables, iptables, nmap, tshark, tcpdump, john, hydra, aircrack-ng, sqlmap, nikto, gnupg, git, FreeRADIUS, Snort, google-authenticator. `lab-targets` starts SSH and a web server to practice on. No hashcat, no Metasploit, no desktop |
 | Console | The serial port `ttyS0`, shown with xterm.js through xterm-pty |
 | Download | About 85 MB at start: the saved state (80 MB, with Python and its data libraries already loaded) and QEMU (3.4 MB, without its debug data). The disk is 1.8 GB, cut into 1,756 pieces that total 691 MB compressed. A piece is fetched the first time the machine reads it |
@@ -292,7 +313,7 @@ The old address, `/cyber-labs/kali-browser64/`, has a copy of the page and no ma
 
 `browser-vm64/build.sh` does the whole job. It needs Docker, Node 20 or newer, Python 3, squashfs-tools 4.5 or newer and `git`.
 
-1. `browser-vm64/qemu/build-qemu.sh` builds QEMU twice from one source: once for the browser and once for the build computer. This took 9 minutes on 2 cores once the two build environments existed. On GitHub's runner the whole step, environments included, took 10 minutes 34 seconds.
+1. `browser-vm64/qemu/build-qemu.sh` builds QEMU twice from one source: once for the browser and once for the build computer. This took 9 minutes on 2 cores once the two build environments existed. On GitHub's runner the whole step, environments included, took 10 minutes 34 seconds. `build.sh` then copies QEMU to the site and runs `tools/patch-glue.py` on the copy of `out.js`.
 2. `browser-vm64/Dockerfile` builds the Kali system with the kernel and the tools.
 3. The system becomes one squashfs disk without compression. `browser-vm64/tools/make-disk.py` cuts it into pieces of 1 MB and compresses each piece.
 4. `browser-vm64/make-state.py` boots the machine once on the native QEMU, checks the tools, stops the machine and saves its state. Then it loads the state into a fresh QEMU and waits for the prompt, so a bad state fails the build. The page starts QEMU from that state. A cold boot in the browser takes more than seven minutes.
@@ -301,6 +322,31 @@ The built files are `qemu`, `xterm`, `xterm-pty`, `fflate` and `image`. They are
 
 The workflow in `cyber-labs-kali64` keeps two release files there. QEMU is rebuilt only when `browser-vm64/qemu/` changes. The machine image is rebuilt when anything in `browser-vm64/` changes. To rebuild the image with fresh Kali packages, change the number in `browser-vm64/VERSION`.
 
+### Processor and memory of the tab
+
+Changed on December 23, 2026. Until then one tab of this machine kept more than one processor core busy when the machine did nothing, two cores when it worked, and held 1.8 GB of memory, 2.3 GB after some work. Measured in Chrome on Linux on a two-core test computer, with the machine image of December 19:
+
+| | Before | After |
+| --- | --- | --- |
+| Processor, machine idle | 110 % of one core | 8 % |
+| Processor, a shell loop running in the machine | 192 % | 105 % |
+| Memory of the tab after the start | 1,775 MB | 1,134 MB |
+| Memory of the tab after eight typical tasks | 2,249 MB | 1,485 MB |
+| Time for those eight tasks | 172 s | 166 s |
+
+The eight tasks: a shell loop of 20,000 steps, a Python one-liner, `gcc` on a small program, `gdb` running it, `find` over 2,000 files, 40 MB read from the disk, `nmap` of the machine's own first 1,000 ports, 5 MB written to and read from `~/labs`.
+
+What was changed:
+
+- **QEMU waits.** QEMU's main loop asks the system whether a file is ready and how long it may wait (`poll`). In this toolchain (Emscripten 3.1.50) that question never waits, and every question travels from QEMU's thread to the thread of the page and back. So QEMU asked without a pause, about 1,400 times a second, and two threads of the browser were busy for a machine that did nothing. `browser-vm64/tools/patch-glue.py` changes the script that Emscripten wrote for QEMU (`out.js`), in the copy that goes on the site: QEMU's thread now sleeps on a number in the shared memory until its time is over or until something happens that can make a file ready (a write to a pipe, a key at the terminal, a frame at the network socket). It also does not ask again while nothing has changed, and a thread of QEMU that wakes the main loop no longer waits for the page's thread to take note. The file explains each of its four changes. The QEMU build itself is untouched, so the workflow does not build QEMU again.
+- **The saved state leaves memory after the start.** The page writes the unpacked state, 270 MB, into QEMU's file system, and QEMU reads it once. It stayed there for as long as the tab was open. `vm64.js` now removes the file when the machine runs and hands the memory back at once.
+- **A smaller buffer for translated code.** QEMU translates the machine's code and keeps the result in a buffer that it takes whole when it starts. It was 500 MB, the number in the examples of qemu-wasm. `make-state.py` now sets 128 MB (`LAB_TB_MB`). In the measurement 128 MB was as fast as 500. With 64 MB or less `gdb` and `gcc` were slower, because QEMU throws all translated code away each time the buffer is full: `gdb` on the small program took 49 to 68 seconds instead of 30.
+- **Fewer disk pieces kept by the page.** `lab-disk.js` kept up to 320 unpacked pieces of 1 MB. It keeps 64 now. The machine holds what it read in its own memory, and the browser keeps the packed pieces on disk.
+
+With these changes the 64-bit Kali, Parrot OS and the CTF Terminal ran together in one browser on the test computer with 8 GB and passed the 15 network checks between them. Before, two 64-bit machines did not fit there.
+
+Not changed: the speed of the machine itself. QEMU runs a block of the machine's code in an interpreter until the block has run 1,500 times and only then compiles it to WebAssembly, one module for each block, and it keeps at most 15,000 such modules. A shell loop is four to five times slower here than in the 32-bit machine.
+
 ### Known problem: the machine can stop
 
 During long work this machine sometimes stopped for good: no new output, the page still said Running, and the browser used no processor time. Start over brings the machine back. The folder `~/labs` survives only if Save my files was pressed, so students should press it often.
@@ -308,6 +354,15 @@ During long work this machine sometimes stopped for good: no new output, the pag
 One cause is found and fixed. When the machine changed a file in `~/labs`, QEMU set the file's time the way Linux expects: a marker for "now" or "leave it" in the nanoseconds, and any value at all in the seconds. The browser toolchain (Emscripten 3.1.50) does not know the markers and reads the seconds. Sometimes they were huge, and the file got a time that no date can hold. The next look at that file raised an error on the page's own thread, in the middle of a call from QEMU. After that the page's thread answered no call from QEMU again, and everything waited. `vm64.js` now refuses such a time when it is set and when it is read. Before the fix, the COSC 332 answer key run with a progress file in `~/labs` stopped 2 times out of 2. After it, the run passed all 23 steps. On the published site the system and Python sets then ran for 58 minutes without a stop, which no earlier run of that length did.
 
 Two other kinds of stop are not fixed. Both came in a test loop that never touches `~/labs` (`tshark`, `gcc`, a Python import and `nmap`, over and over), after 2 to 20 minutes. In one, a worker thread ended with the error `Uncaught Infinity`, which is how this toolchain signals a jump out of emulated code that nothing caught. In the other there was no error at all: the emulated processor was idle, and QEMU's main loop sat in one of the calls it sends to the page's thread about 1,400 times per second. Ruled out by test for these: memory, Python, the disk reader, the way the page's thread is woken (`Atomics.waitAsync`), and QEMU starting and ending its disk helper threads.
+
+On December 23, 2026 the way QEMU waits was changed (see Processor and memory of the tab), and with it the second kind of stop may be gone: the main loop no longer sends those calls to the page's thread without a pause. The same test loop was run once with each version on a two-core test computer, with the machine image of December 19:
+
+| Version | Result |
+| --- | --- |
+| As published until then | The machine stopped answering between 3 and 5 minutes into the loop. Ten minutes later the page's own thread still used a whole processor core, every thread of QEMU was idle, and the page answered nothing |
+| With the changed QEMU script and page | 30 minutes, 34 rounds, no stop |
+
+One run of each is a sign, not a proof. During the 30 minutes the memory of the tab went up from 1.5 GB to 3.1 GB and then, in one step, back to 1.6 GB: QEMU drops compiled modules it no longer needs, and the browser frees them only when it next cleans up. The version before held about 0.8 GB more at every point, which brings a tab close to the 4 GB that it can have.
 
 Until those are fixed, the 32-bit machine is the one to give a class. It now runs every lab this one runs, including COSC 332.
 
@@ -332,6 +387,7 @@ The client starts the real `/usr/bin/python3` for anything the server does not h
 | `browser-vm64/rootfs/usr/local/lib/lab/pywarm.py` and `usr/local/src/lab/pyfast.c` | Warm Python, described above |
 | `rootfs/usr/local/bin/hashcat` in both machine folders | The hashcat front end for John the Ripper |
 | `browser-vm64/tools/strip-wasm-debug.py` | Removes 28 MB of debug data from QEMU's file before it goes on the site: the packed file is 3.4 MB, down from 14.6 MB |
+| `browser-vm64/tools/patch-glue.py` | Makes QEMU wait when it has nothing to do, in the copy of `out.js` that goes on the site (see Processor and memory of the tab). Each of its four changes replaces a piece of text that must be in the file exactly once, so a different Emscripten or xterm-pty stops the build instead of going wrong quietly |
 | `browser-vm64/make-state.py` | Saves the state and tests it. It saves from a stopped machine, because one state saved from a running machine crashed in the kernel's timer code when it was loaded |
 | `browser-vm64/rootfs/usr/local/sbin/lab-start` | Finishes the start in the tab. The saved machine waits for one line from the page, then sets the clock from the browser, opens `~/labs` and shows the welcome text |
 | `0001-9pfs-translate-emscripten-error-codes.patch` | QEMU sent the browser toolchain's error numbers to the guest. A missing file reached Linux as "Channel number out of range", so nothing could be created in `~/labs`. The patch translates all 131 codes |

@@ -99,8 +99,8 @@ window.LAB_CONFIG = {
       machineLabel: "Runs on your own computer",
       firstStart: "Ready a few seconds after a download of about 60 MB.",
       signIn: "User msfadmin, password msfadmin",
-      opens: "The screen of the machine opens in the page. Its address on the lab network is under the screen.",
-      tip: "Open it beside a Kali or Parrot machine in the same browser. It is not on the internet, and every reload starts it fresh.",
+      opens: "A terminal of the machine opens in the page. Its address on the lab network is under the terminal.",
+      tip: "Open it beside a Kali or Parrot machine in the same browser. The lab browser opens its web pages, DVWA and Mutillidae among them. It is not on the internet, and every reload starts it fresh.",
       status: "beta"
     },
     {
@@ -118,6 +118,21 @@ window.LAB_CONFIG = {
       firstStart: "Starts in about two seconds.",
       opens: "A terminal opens in the page. Type help.",
       tip: "It is not a Linux machine, so it has no nmap, gdb or Python. Use a Kali machine for those.",
+      status: "beta"
+    },
+    {
+      /* Not a machine either. A page of the CTF Terminal site that opens the
+         web pages of a lab machine over the network of the tabs. */
+      id: "lab-browser",
+      family: "tool",
+      name: "Lab browser",
+      summary: "Opens the web pages of a lab machine that runs in another tab: DVWA and Mutillidae on Metasploitable 2, or the practice web target of a Kali or Parrot machine. The address bar of your browser cannot reach the lab network. This page can. No account, nothing to install.",
+      page: "/ctf-terminal/web/",
+      buttonText: "Open the lab browser",
+      machineLabel: "Runs on your own computer",
+      firstStart: "Starts at once.",
+      opens: "A page with an address field and a frame. It lists the lab machines that are open.",
+      tip: "Open the lab machine first, in the same browser, and leave its tab open. Addresses start with http://10.0.0. and there is no https.",
       status: "beta"
     },
     {

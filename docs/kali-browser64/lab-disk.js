@@ -22,7 +22,9 @@
     this.pending = new Map();    /* piece number -> AbortController of its background request */
     this.maxPending = 2;         /* background requests at a time, so that a request the
                                     machine waits for always finds a free connection */
-    this.maxCached = 320;        /* about 320 MB of unpacked pieces */
+    this.maxCached = 64;         /* about 64 MB of unpacked pieces. The machine keeps what it read in its
+                                    own memory, and the browser keeps the packed pieces on disk, so a
+                                    larger number here (it was 320) only held the same data a third time. */
     this.zero = new Uint8Array(meta.chunk);
     this.stats = { waited: 0, background: 0, bytes: 0, waitMs: 0, collisions: 0, failed: 0 };
     this.onActivity = null;

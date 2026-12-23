@@ -59,6 +59,7 @@
   var queue = [], pumping = false;
   function typeToMachine(text) {
     if (!emulator || !running) return;
+    touch();
     var bytes = encoder.encode(text);
     for (var i = 0; i < bytes.length; i += 32) queue.push(bytes.subarray(i, i + 32));
     if (!pumping) { pumping = true; pump(); }
@@ -68,6 +69,32 @@
     if (!piece) { pumping = false; return; }
     emulator.bus.send("virtio-console0-input-bytes", piece);
     setTimeout(pump, queue.length ? 14 : 0);
+  }
+
+  /* ---------- rest ---------- */
+  /* An emulated machine costs processor time even when it does nothing: its clock interrupts it 250 times a
+     second, and the emulator wakes for each one. An idle Kali tab used a quarter of a processor core that way.
+     So the page lets the machine rest (nap.js) when all of this holds for a minute: no key, no output, no
+     command of the page, no network frame to or from the machine, and the machine itself runs almost nothing
+     (an idle Kali runs about a million instructions a second, a working one over 200 million). A machine that
+     works on something by itself, such as a scan or a password search, therefore never rests. At rest the
+     emulator runs for a tenth of a second every four seconds. A key, a frame for the machine, or work that
+     the machine finds in such a moment wakes it at once. A timer inside the machine, such as "sleep 300", can
+     run up to four seconds late while the machine rests. ?awake in the address switches the rest off. */
+  var nap = null, resting = false;
+  function touch() { if (nap) nap.touch(); }
+  function forMe(frame, at) { return frame[at] === 10 && frame[at + 1] === 0 && frame[at + 2] === 0 && frame[at + 3] === myNumber; }
+  function startNap() {
+    if (nap) { nap.enable(true); return; }
+    if (/[?&]awake\b/.test(location.search) || !window.labNap) return;
+    var wanted = /[?&]rest=(\d+)/.exec(location.search);
+    nap = window.labNap(emulator, {
+      idleMs: wanted ? Number(wanted[1]) * 1000 : 60000, graceMs: wanted ? 0 : 60000,
+      onChange: function (now) {
+        resting = now;
+        if (running) setStatus("running", now ? "Resting while nothing happens, to save your processor. Type to go on." : "Running. Click the terminal and type.");
+      }
+    });
   }
 
   /* ---------- control line (ttyS0): a hidden root shell ---------- */
@@ -94,6 +121,7 @@
         reject(new Error("The machine did not answer."));
       }, (seconds || 20) * 1000);
       waiters.push(w);
+      touch();
       emulator.serial0_send(command + "; echo " + w.tag + "=$?\n");
     });
   }
@@ -419,7 +447,20 @@
       if (!running) setStatus("", "Starting the machine.");
     });
     emulator.add_listener("serial0-output-byte", onControlByte);
-    emulator.add_listener("virtio-console0-output-bytes", function (bytes) { term.write(bytes); });
+    emulator.add_listener("virtio-console0-output-bytes", function (bytes) { touch(); term.write(bytes); });
+    /* Frames of the other tabs come over the channel of the lab network. The emulator has its own listener
+       there and hands them to the card. This second listener only looks whether a frame is meant for this
+       machine, and wakes the machine then. A frame that the machine sends to one other machine keeps it awake. */
+    try {
+      var wire = new BroadcastChannel("v86-inbrowser-0");
+      wire.onmessage = function (ev) {
+        var frame = ev.data;
+        if (!frame || !(frame.length >= 34)) return;
+        var type = (frame[12] << 8) | frame[13];
+        if ((type === 0x0800 && forMe(frame, 30)) || (type === 0x0806 && forMe(frame, 38))) touch();
+      };
+    } catch (e) { /* no channel, so no lab network: nothing to wake for */ }
+    emulator.add_listener("net0-send", function (frame) { if (frame && frame.length >= 14 && !(frame[0] & 1)) touch(); });
     emulator.add_listener("emulator-started", function () {
       watchFiles();
       if (!begun) { begun = true; afterStart(true); }
@@ -449,6 +490,7 @@
     running = true;
     progress.hidden = true;
     setStatus("running", "Running. Click the terminal and type.");
+    startNap();
     buttons.forEach(function (b) { if (b.id !== "btn-load") b.disabled = false; });
     term.reset();
     if (fresh) {
@@ -465,7 +507,13 @@
     /* A restored machine still has the clock of the moment it was saved. The second
        setting lets ping work without sudo: the image cannot give the ping program
        the privilege it normally has. */
-    control("date -s @" + Math.floor(Date.now() / 1000) + " >/dev/null; sysctl -q -w net.ipv4.ping_group_range='0 2147483647'").catch(function () {});
+    /* Two packages of Kali, lynis and chkrootkit, check the whole system once a day. The saved machine is days
+       old, so setting its clock made both checks start at once, after every start of the page: for minutes the
+       machine was busy reading every folder, the tab used a whole processor core, and its memory grew. A lab
+       machine that starts fresh each time has no use for a daily check, so their timers are stopped first.
+       Both tools still run when a student types their commands. */
+    control("systemctl stop lynis.timer chkrootkit.timer lynis.service chkrootkit.service 2>/dev/null; " +
+      "date -s @" + Math.floor(Date.now() / 1000) + " >/dev/null; sysctl -q -w net.ipv4.ping_group_range='0 2147483647'", 60).catch(function () {});
     mendNmap();
     meetNetwork();
     /* The new size makes the shell draw its prompt. If the size happened to be
@@ -510,7 +558,8 @@
     }).catch(function () {});
   }
   function saveMachine() {
-    var before = statusText.textContent;
+    if (nap) nap.enable(false);          /* awake, and no rest until the save is done */
+    var before = "Running. Click the terminal and type.";
     setStatus("", "Saving the machine.");
     return control("sync").catch(function () {})
       .then(function () {
@@ -525,12 +574,14 @@
       .then(function (meta) {
         dirty = false;
         setStatus("running", before);
+        if (nap) nap.enable(true);
         say("Saved at " + new Date(meta.saved).toLocaleTimeString() + " (" + megabytes(meta.bytes) + " in this browser)." + (myCopy > 1 ? " This save belongs to tab " + myCopy + " of this machine." : ""));
         $("btn-load").disabled = false;
       })
-      .catch(function (e) { setStatus("running", before); say("The save failed: " + (e && e.message ? e.message : "not enough browser storage") + ".", true); });
+      .catch(function (e) { setStatus("running", before); if (nap) nap.enable(true); say("The save failed: " + (e && e.message ? e.message : "not enough browser storage") + ".", true); });
   }
   function loadMachine() {
+    if (nap) nap.enable(false);          /* afterStart switches the rest on again */
     setStatus("", "Loading your saved machine.");
     var meta;
     return dbDo("readonly", function (s) { return s.get(slot("meta")); })
@@ -549,7 +600,7 @@
       })
       .then(function () { return emulator.run(); })
       .then(function () { dirty = false; afterStart(false); say("Loaded the machine you saved on " + new Date(meta.saved).toLocaleString() + "."); })
-      .catch(function (e) { setStatus(running ? "running" : "failed", running ? "Running." : "The saved machine could not be loaded. Reload the page."); say("Loading failed: " + e.message + ".", true); });
+      .catch(function (e) { setStatus(running ? "running" : "failed", running ? "Running." : "The saved machine could not be loaded. Reload the page."); if (nap && running) nap.enable(true); say("Loading failed: " + e.message + ".", true); });
   }
 
   /* ---------- files in and out ---------- */
@@ -627,5 +678,5 @@
     })
     .catch(function () { fail("The machine image is not on this site yet."); });
 
-  window.labMachine = { control: control, type: typeToMachine, terminal: function () { return term; }, isRunning: function () { return running; }, emulator: function () { return emulator; }, network: function () { return { machine: myNumber, copy: myCopy, address: address(myNumber), state: netState, held: heldBack, mended: mended }; }, files: function () { return { era: fileEra, asked: filesAsked, answered: filesAnswered, dropped: filesDropped }; } };
+  window.labMachine = { control: control, type: typeToMachine, terminal: function () { return term; }, isRunning: function () { return running; }, emulator: function () { return emulator; }, nap: function () { return nap ? nap.state() : null; }, network: function () { return { machine: myNumber, copy: myCopy, address: address(myNumber), state: netState, held: heldBack, mended: mended }; }, files: function () { return { era: fileEra, asked: filesAsked, answered: filesAnswered, dropped: filesDropped }; } };
 })();

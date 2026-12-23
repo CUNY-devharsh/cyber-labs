@@ -12,6 +12,11 @@ usage: make-state.py QEMU PACK_DIR STATE_FILE FACTS_JSON
 import subprocess, sys, time, os, select, re, json, tempfile
 qemu, pack_dir, state_path, facts_path = sys.argv[1:5]
 MEM = os.environ.get("LAB_MEMORY_MB", "512")
+# Megabytes for the code that QEMU translates from the machine's code. In the browser QEMU takes all of
+# it at the start, used or not. It was 500, the number in the examples of qemu-wasm. Measured in a tab on
+# December 23, 2026 with eight typical tasks: 128 is as fast as 500 (166 s against 172 to 198 s) and the
+# tab holds 450 MB less. 64 and less were slower: gdb needed 49 to 68 s instead of 30.
+TB_MB = os.environ.get("LAB_TB_MB", "128")
 READY = "Kali tools on a real 64-bit Linux kernel"   # the first line lab-start prints
 PROMPT = "\u2514\u2500$"                              # the end of Kali's shell prompt
 share = tempfile.mkdtemp(prefix="lab64-share-")
@@ -27,7 +32,7 @@ NET_BUILD, NET_TAB = "hubport,id=lan,hubid=0", "socket,id=lan,connect=127.0.0.1:
 def machine(pack, shared, net):
     """The machine, the same in the build and in the browser. The saved state
     only loads into a QEMU that was started with these exact devices."""
-    return ["-nographic", "-m", MEM + "M", "-accel", "tcg,tb-size=500", "-L", pack + "/", "-netdev", net, "-device", CARD,
+    return ["-nographic", "-m", MEM + "M", "-accel", "tcg,tb-size=" + TB_MB, "-L", pack + "/", "-netdev", net, "-device", CARD,
             "-drive", f"if=virtio,format=raw,file={pack}/disk.img,readonly=on",
             "-virtfs", f"local,path={shared},mount_tag=labs,security_model=none,id=labs",
             "-kernel", f"{pack}/vmlinuz", "-initrd", f"{pack}/initrd",
