@@ -515,7 +515,7 @@ A web target with lessons: OWASP WebGoat 2023.8, a web application that was made
 
 The page, the build files, the tests and the workflow all live in that repository. Its README says how the machine is built and why this version: 2023.8 is the last WebGoat that runs on Java 17, the newest Java that Debian 12 has for 32-bit computers. No file of WebGoat is changed. The page starts the machine from a saved moment after a download of about 95 MB, and every reload starts it fresh. A button opens WebGoat in the lab browser of the CTF Terminal site. The student registers a user with a made-up name, which exists only in that tab. The machine rests when nothing calls it.
 
-Tested on December 23, 2026 on the published site in Chrome 159 on Linux: the site test of its repository passed 21 of 21 checks. The machine ran 5 seconds after the page opened and was on the network after 12 seconds, and the sign-in page of WebGoat was in the lab browser 2 seconds after the button. On a local build, by hand: the start page with the menu of lessons came 66 seconds after a new user signed up, the first lesson after 27 seconds and the next one after 2. WebGoat is slower here than on a real computer, and its tab needs about 1.2 GB of memory.
+Tested on December 23, 2026 on the published site in Chrome 159 on Linux: the site test of its repository passed 21 of 21 checks. The machine ran 5 seconds after the page opened and was on the network after 12 seconds, and the sign-in page of WebGoat was in the lab browser 2 seconds after the button. The same test passed 21 of 21 in Edge 159, Firefox and WebKit. On a local build, by hand: the start page with the menu of lessons came 66 seconds after a new user signed up, the first lesson after 27 seconds and the next one after 2. WebGoat is slower here than on a real computer, and its tab needs about 1.2 GB of memory.
 
 It is not on the internet, and nothing outside the browser can reach it. The launcher lists it through the `webgoat-browser` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `webgoat-browser` to that course's `environments` list.
 
@@ -563,6 +563,31 @@ Its site also has the lab browser, at `/ctf-terminal/web/`. The address bar of a
 - Site: https://cuny-devharsh.github.io/ctf-terminal/
 
 The page, the build script, the tests and the workflow all live in that repository. Its README says how it is built and what was tested. The launcher lists it through the `ctf-terminal` block in `docs/config.js`. It is not assigned to a course. To suggest it for a course, add `ctf-terminal` to that course's `environments` list.
+
+## How this compares with other free ranges
+
+Checked on December 23, 2026 on each platform's own pages, which the first column links. Free offers change, so open the link before you rely on a row. Where a page does not say something, the table says so.
+
+| Platform | Account | Limit on free use | Where the machines run | What you practice on |
+| --- | --- | --- | --- | --- |
+| **The tab machines of this site** | None | None | In the student's own browser | Kali and Parrot as attackers; Metasploitable 2, Juice Shop, WebGoat and ReactOS as targets; all on one private network between the tabs |
+| [TryHackMe](https://tryhackme.com/pricing) | Free account | Browser attack machine 1 hour a day; free rooms only | TryHackMe's cloud | Guided rooms with target machines |
+| [Hack The Box](https://hackthebox.com/hacker/pricing) | Free account | Browser attack machine: one 2-hour session for the life of the account; 20 active machines | Hack The Box's cloud | Target machines and challenges |
+| [PortSwigger Web Security Academy](https://portswigger.net/web-security) | Free account | None stated; every lab is free | PortSwigger's servers | Web application labs; no attacker machine |
+| [CyLab Security Academy](https://www.cylabacademy.org/learners.html), formerly picoCTF | Free account with a verified email | None stated | Carnegie Mellon's servers, with a web shell | Capture the flag challenges |
+| [pwn.college](https://pwn.college/) | Free account | None stated | A server of Arizona State University | Challenge containers with a workspace in the browser |
+| [CYBER RANGES free access](https://cyberranges.com/free-access/) | Free account | None stated | The provider's range; its start guide covers VPN clients | 86 scenarios and 3 playlists listed, among them DVWA, Juice Shop and boot-to-root machines |
+| [CyberDefenders trial labs](https://help.cyberdefenders.org/en/articles/9544344-cyberrange-free-trial-labs) | Account | 5 hours in total for the life of the account | The provider's cloud, shown in the browser | Blue team incident labs |
+| [Cyberbit Free Edition](https://www.cyberbit.com/free-edition/) | Sign-up | Not stated | Not stated | Solo labs on malware, website hijacking and ransomware |
+| [OverTheWire](https://overthewire.org/wargames/) | Not stated | Not stated | OverTheWire's servers, over SSH | Wargames from a terminal |
+| [StationX Try a Lab](https://labs.stationx.net/try-a-lab) | None for lab 1; free account for labs 2 to 7 | About 5 minutes a lab | Nowhere: a scripted terminal that simulates the commands | A short guided walk |
+| [RansomLeak Learning](https://ransomleak.com/learning/) | None | None | Nowhere: 3D decision exercises, no machines | 405 awareness and security exercises |
+
+**What is different here.** Every other row with real machines runs them on somebody's servers. Servers cost money, so the provider asks for an account and, in most cases, caps the free time. The tab machines run on the student's own computer inside the browser, so there is nothing to ration: no account, no clock, no VPN, and a whole class can start at the same minute. Attacker and targets sit on one network between the tabs, and nothing on it can reach the internet. The two rows that say no account is needed, StationX lab 1 and RansomLeak, do not run machines.
+
+**What the others have that this site does not.** Guided lessons with tasks that check themselves, scores and saved progress, an instructor view of a class, machines at full speed, real Windows targets, blue team labs, and far more content. A tab machine is slower than a cloud machine and needs memory on the student's computer: plan for a computer with 8 GB for an attacker and a target. This site fits a class period where every student must be working within a minute and nobody may be locked out by a time cap. The platforms above fit graded homework, long self-study and competitions. They go well together.
+
+Sources of the limits quoted above: TryHackMe, [The AttackBox Explained](https://help.tryhackme.com/en/articles/6721845-the-attackbox-explained); Hack The Box, [Introduction to Pwnbox](https://help.hackthebox.com/en/articles/5185608-introduction-to-pwnbox); pwn.college, Nelson and Shoshitaishvili, [DOJO: Applied Cybersecurity Education in the Browser](https://doi.org/10.1145/3626252.3630836), SIGCSE 2024.
 
 ## Publish the site (one time)
 
